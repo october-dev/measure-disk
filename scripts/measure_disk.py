@@ -3,7 +3,8 @@
 
 Usage:
   measure_disk.py [<root> ...] --out DIR [--label NAME] [--tag K:V] [--cutoff 2025-01-01]
-                  [--include-system-data] [--max-files N]
+                  [--include-system-data] [--max-files N] [--no-apps] [--no-tools] [--no-peek]
+                  [--app-data-dir DIR] [--discover-tools [--yes] | --discover-declined]
 
 With no roots it scans the home folder. Pass mounted drives (/Volumes/Backup, D:\\, /mnt/nas)
 to scan them too. It writes:
@@ -21,6 +22,8 @@ It also matches the `local_signals` of the buyer tool list (docs/tools.json, ven
 measure-data) to say which tools the company uses: file and folder names, the member list
 of .zip files, the header line of .csv files and the first 4 KB of a few dump formats, all in
 memory (--no-peek limits it to names). Desktop-app data folders are checked by name.
+Opt-in, with --discover-tools and an explicit yes, it also counts visits to known tool domains
+in browser history and mail by sender domain from local mail headers (scripts/discover_tools.py).
 
 What it never writes: file or folder names, paths, repository remotes, or any content.
 It never reads documents, mail or database contents. Cloud-only placeholders are counted,
@@ -43,10 +46,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import discover_tools  # noqa: E402
 import tool_signals  # noqa: E402
 
 TOOL = "measure-disk"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -249,6 +253,7 @@ def human(n: float) -> str:
 class Scan:
     def __init__(self, cutoff: dt.date | None, max_files: int | None, detector=None):
         self.detector = detector
+        self.mail_files = None   # set to a list when --discover-tools runs; paths stay in memory only
         self.cutoff_ts = (dt.datetime(cutoff.year, cutoff.month, cutoff.day, tzinfo=dt.timezone.utc).timestamp()
                           if cutoff else None)
         self.max_files = max_files
@@ -415,6 +420,8 @@ class Scan:
                         self.add_file(e.name, st)
                         if det:
                             det.file(e.name, e.path, is_placeholder(st))
+                        if self.mail_files is not None and low.endswith(MAIL_FILE_EXTS) and not is_placeholder(st):
+                            self.mail_files.append(Path(e.path))
                         if self.max_files and self.files >= self.max_files:
                             self.truncated = True
                             return
@@ -442,6 +449,8 @@ def app_dirs() -> list[Path]:
     return [home / ".config", home / ".local" / "share", Path("/usr/share/applications"), Path("/opt"),
             home / ".var" / "app", Path("/snap")]
 
+
+MAIL_FILE_EXTS = (".mbox", ".mbx", ".eml", ".pst", ".ost")
 
 # Folders that hold per-app data folders, for copied user profiles found during the walk.
 APP_DATA_PARENTS = {"Application Support", "Containers", "Group Containers", "Roaming", "Local"}
@@ -538,12 +547,14 @@ HIGH_VALUE = ["source_code", "email_archives", "databases", "datasets", "design_
               "game_assets", "spreadsheets", "documents", "notebooks", "logs", "presentations"]
 
 
-def tools_block(scan: Scan, app_data_checked: bool) -> dict:
+def tools_block(scan: Scan, app_data_checked: bool, discovery: dict | None = None) -> dict:
     det = scan.detector
     if det is None:
         return {"tools_detection": {"status": "tool list not found"}, "tools_detected": [],
                 "tools_not_detected_by_category": {}}
     found = det.results()
+    if discovery and discovery.get("result"):
+        found += discovery["result"]["browser"] + discovery["result"]["mail"]
     doc = det.doc
     return {
         "tools_detection": {
@@ -551,15 +562,19 @@ def tools_block(scan: Scan, app_data_checked: bool) -> dict:
             "tools_on_list": len(doc["tools"]),
             "tools_with_local_signals": sum(1 for t in doc["tools"] if t.get("local_signals")),
             "peeked_inside_files": det.peek, "app_data_checked": app_data_checked,
-            "note": "evidence = number of matching files or folders; names and paths are never written",
+            "note": "disk: evidence = matching files or folders; browser: visits; mail: emails."
+                    " Names, paths, URLs and addresses are never written",
         },
         "tools_detected": found,
         "tools_not_detected_by_category": tool_signals.not_detected(doc, [t["tool"] for t in found]),
+        "discover_tools": (discovery or {}).get("status", "not_asked"),
+        "discover_tools_detail": (discovery or {}).get("detail", {}),
     }
 
 
 def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt.date | None,
-          apps: dict, mail: dict, include_system: bool, app_data_checked: bool = False) -> dict:
+          apps: dict, mail: dict, include_system: bool, app_data_checked: bool = False,
+          discovery: dict | None = None) -> dict:
     cats = {}
     for k in CATEGORIES:
         c = scan.cat.get(k)
@@ -597,9 +612,10 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
     for app, info in apps.items():
         if info["type"] in ("chat", "docs", "tickets", "email", "databases", "meetings"):
             steps.append({"tool": "export", "why": f"{app} is installed: {info['next_step']}"})
-    tb = tools_block(scan, app_data_checked)
+    tb = tools_block(scan, app_data_checked, discovery)
     if tb["tools_detected"]:
-        steps.append({"tool": "tools", "why": plural(len(tb["tools_detected"]), "tool") + " detected on disk;"
+        n_tools = len({t["tool"] for t in tb["tools_detected"]})
+        steps.append({"tool": "tools", "why": plural(n_tools, "tool") + " detected;"
                       " follow each one's next step in Tools detected, then ask which other tools the company uses"})
     if scan.placeholders:
         steps.append({"tool": "rescan", "why": f"{scan.placeholders:,} cloud-only files ({human(scan.placeholder_bytes)})"
@@ -651,15 +667,31 @@ def tools_report(d: dict) -> list:
     if td.get("status") != "done":
         return ["- Tool list not found (docs/tools.json); detection skipped"]
     L = [f"Matched against the {td['tools_on_list']:,} tools buyers ask about ({td['tools_with_local_signals']:,} of"
-         " them leave traces on disk). Evidence is the number of matching files or folders.", ""]
+         " them leave traces on disk). Counts only: no names, paths, URLs or addresses.", ""]
     if d["tools_detected"]:
-        L += ["| tool | category | evidence | next step |", "|---|---|---|---|"]
-        L += [f"| {t['tool']} | {t['category']} | {t['evidence']:,} | {t['next_step']} |" for t in d["tools_detected"]]
+        L += ["| tool | category | found via | evidence | years | next step |", "|---|---|---|---|---|---|"]
+        for t in d["tools_detected"]:
+            if t["source"] == "disk":
+                ev, yrs = plural(t["evidence"], "file or folder", "files or folders"), "-"
+            else:
+                n = t.get("visits", t.get("emails", 0))
+                ev = plural(n, "visit") if "visits" in t else plural(n, "email")
+                yrs = (f"{t['first_year']}" if t["first_year"] == t["last_year"] else
+                       f"{t['first_year']}-{t['last_year']}") if t.get("first_year") else "-"
+            L.append(f"| {t['tool']} | {t['category']} | {t['source']} | {ev} | {yrs} | {t['next_step']} |")
     else:
-        L.append("- No tools detected on disk")
+        L.append("- No tools detected")
+    st = d.get("discover_tools", "not_asked")
+    L += ["", {"not_asked": "Browser history and mail headers were not checked (opt-in: --discover-tools).",
+               "declined": "The owner declined browser-history and mail-header discovery.",
+               "done": "Browser history and mail headers were checked (visits and emails per tool only).",
+               "partly_not_permitted": "Browser history and mail headers were checked; some stores were not"
+                                       " permitted (macOS Full Disk Access) and were skipped.",
+               "not_permitted": "Browser history and mail headers could not be read: not permitted"
+                                " (macOS Full Disk Access)."}.get(st, f"Discovery: {st}.")]
     nd = d.get("tools_not_detected_by_category") or {}
     if nd:
-        L += ["", "Not seen on disk (cloud-only tools leave no trace, so ask the owner): "
+        L += ["", "Not detected (cloud-only tools leave no trace on disk, so ask the owner): "
               + ", ".join(f"{c} {len(v)}" for c, v in nd.items())]
     return L
 
@@ -671,9 +703,9 @@ def owner_report(d: dict) -> list:
         return ["- Not asked yet. The agent shows the categories above and asks which of these tools the company also uses."]
     if st == "declined":
         return ["- The owner chose not to answer."]
-    L = ["Named by the owner when asked (kept apart from the tools detected on disk):", ""]
+    L = ["Named by the owner when asked (kept apart from the detected tools above):", ""]
     if o.get("tools"):
-        L += ["| tool | category | next step | also detected on disk |", "|---|---|---|---|"]
+        L += ["| tool | category | next step | also detected |", "|---|---|---|---|"]
         L += [f"| {t['tool']} | {t['category']} | {t['next_step']} | {'yes' if t.get('also_detected') else 'no'} |"
               for t in o["tools"]]
     else:
@@ -764,10 +796,41 @@ def main(argv=None) -> int:
     ap.add_argument("--no-tools", action="store_true", help="skip buyer-tool detection from docs/tools.json")
     ap.add_argument("--no-peek", action="store_true",
                     help="tool detection by names only: do not read zip member lists, CSV header lines or file heads")
+    ap.add_argument("--discover-tools", action="store_true",
+                    help="opt-in: also count visits to known tool domains in browser history and mail by sender"
+                         " domain in local mail headers; asks for a yes at the terminal (or pass --yes)")
+    ap.add_argument("--yes", action="store_true",
+                    help="with --discover-tools: the user already agreed (for non-interactive runs)")
+    ap.add_argument("--discover-declined", action="store_true",
+                    help="record that the user declined tool discovery (discover_tools: declined)")
+    ap.add_argument("--discover-home", default=None, help=argparse.SUPPRESS)      # tests: fake home folder
+    ap.add_argument("--discover-layout", choices=("darwin", "windows", "linux"), default=None,
+                    help=argparse.SUPPRESS)                                          # tests: OS folder layout
     ap.add_argument("--app-data-dir", action="append", default=[],
                     help="check this folder for desktop-app data instead of the OS defaults (repeatable;"
                          " works with --no-apps, e.g. a copied user profile)")
     a = ap.parse_args(argv)
+
+    discovery = None
+    if a.discover_declined and a.discover_tools:
+        print("pass either --discover-tools or --discover-declined", file=sys.stderr)
+        return 2
+    if a.discover_declined:
+        discovery = {"status": "declined"}
+    elif a.discover_tools:
+        if a.no_tools:
+            print("--discover-tools needs the tool list; drop --no-tools", file=sys.stderr)
+            return 2
+        if a.yes:
+            consent = True
+        elif sys.stdin.isatty():
+            consent = discover_tools.ask_consent()
+        else:
+            print("refusing --discover-tools: it reads browser history and mail headers and needs an explicit yes."
+                  " Ask the user, then run again with --discover-tools --yes, or record a no with"
+                  " --discover-declined.", file=sys.stderr)
+            return 2
+        discovery = {"status": "consented"} if consent else {"status": "declined"}
 
     roots = [Path(r).expanduser().resolve() for r in (a.roots or [str(Path.home())])]
     for r in roots:
@@ -789,6 +852,8 @@ def main(argv=None) -> int:
         else:
             detector = tool_signals.ToolDetector(doc, peek=not a.no_peek)
     scan = Scan(cutoff, a.max_files, detector)
+    if discovery and discovery["status"] == "consented" and detector:
+        scan.mail_files = []
     for r in roots:
         print(f"scanning root {roots.index(r) + 1} of {len(roots)} ...", file=sys.stderr)
         scan.walk(r)
@@ -805,7 +870,17 @@ def main(argv=None) -> int:
     if detector and (a.app_data_dir or not a.no_apps):
         detector.scan_app_data([Path(p).expanduser() for p in a.app_data_dir] or app_data_roots())
         app_data_checked = True
-    d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data, app_data_checked)
+    if discovery and discovery["status"] == "consented":
+        print("discovering tools from browser history and mail headers ...", file=sys.stderr)
+        res = discover_tools.discover(detector.doc, a.discover_home and Path(a.discover_home).expanduser(),
+                                      a.discover_layout, scan.mail_files or [])
+        st = res["status"]
+        found_any = any(v in ("read", "partly_read") for v in st["browsers"].values()) or \
+            any(v in ("read", "partly_read") for v in st["mail"].values() if isinstance(v, str)) or \
+            any(st["mail"]["mail files on the scanned roots"][k] for k in ("mbox_read", "eml_read"))
+        status = ("partly_not_permitted" if found_any else "not_permitted") if res["not_permitted"] else "done"
+        discovery = {"status": status, "detail": st, "result": res}
+    d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data, app_data_checked, discovery)
     (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(report(d))
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)

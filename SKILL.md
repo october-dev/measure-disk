@@ -13,11 +13,14 @@ Finds every kind of sellable data **on this machine** and says what to do next. 
 2. **Quick look (optional).** For a big drive, run with `--max-files 200000` first to see the shape in a minute or two.
 3. **Full run:**
    ```bash
-   python3 <skill-dir>/scripts/measure_disk.py [<root> ...] --out <out-dir> --label <label> [--tag company:<name>] [--cutoff 2025-01-01]
+   python3 <skill-dir>/scripts/measure_disk.py [<root> ...] --out <out-dir> --label <label> [--tag company:<name>] [--cutoff 2025-01-01] [--discover-tools --yes | --discover-declined]
    ```
    Add `--no-apps` when the roots are someone else's drive, so the apps and mail on *this* machine are not reported. For large disks, run in the background (`nohup ... > run.log 2>&1 &`); it prints progress every 10 seconds.
+   **Optional: tool discovery from browser history and mail.** Before the full run, ask the user in chat, in plain words, for example: *"I can also check your browser history and the sender lines of your local mail to see which work tools you use, like HubSpot or Stripe. Only tool names and counts are written down, and nothing leaves this computer. OK?"* Only after a clear yes, add `--discover-tools --yes` to the command (your shell is not interactive, so the script's own yes prompt cannot reach the user; `--yes` records that they agreed in chat). If they say no or are unsure, do not pass it; add `--discover-declined` so `measure.json` records `discover_tools: declined`. Without `--yes` and without a terminal, the script refuses to run discovery.
+   - On macOS, Safari history and Apple Mail are protected. macOS may show a prompt, or the script records `not_permitted` for that store and carries on. To allow it, the user opens System Settings > Privacy & Security > Full Disk Access and turns on the app the agent runs in (Terminal, iTerm, or the agent's desktop app), then restarts that app. To revoke it, turn the switch off or remove the app from the list. Do not push the user to grant it; Chrome, Edge, Brave, Arc, Firefox and Thunderbird usually work without it.
+   - Browser automation (browser-use, computer use or similar) is **not** part of this skill. Never open the user's browser or log in to their accounts to find tools. At most, a later, separate helper may export data from a tool while the user watches and approves each step.
 4. **Cloud placeholders.** If `cloud_placeholders_not_read` is large, the user's Dropbox, Drive, OneDrive or iCloud files are online-only. Ask them to make the folders available offline and run again.
-5. **Review with the user.** Read `report.md` together: the data types table, git repos with no remote, exports found, local mail, the apps list and **Tools detected** (tool, category, evidence count and next step, matched from the `local_signals` in [`docs/tools.json`](docs/tools.json)).
+5. **Review with the user.** Read `report.md` together: the data types table, git repos with no remote, exports found, local mail, the apps list and **Tools detected** (tool, category, how it was found, evidence count, years and next step). `disk` rows come from the `local_signals` in [`docs/tools.json`](docs/tools.json); `browser` and `mail` rows, if the user agreed to discovery, from its `domains` and `mail_domains` (visits or emails per tool, first and last year).
 6. **Ask about the tools not detected.** Cloud-only tools (most CRMs, finance, analytics and support tools) leave nothing on disk, so the scan cannot see them. Take `tools_not_detected_by_category` from `measure.json` and show the user the categories with a few example tools each (not all rows unless they ask), then ask: *"Which of these do you also use?"* Record the answer, using tool names exactly as in the list:
    ```bash
    python3 <skill-dir>/scripts/record_tools.py --out <out-dir> "HubSpot" "Stripe" [--unlisted 2]
@@ -31,6 +34,7 @@ Finds every kind of sellable data **on this machine** and says what to do next. 
 
 - Read-only. Never move, rename, open or upload files.
 - Never list file or folder names or paths in the chat or the report. If the user asks where the data is, answer with counts and let them name the folders themselves.
-- Never read mail, chat or database contents. Count files only.
+- Never read mail, chat or database contents. Count files only. The one exception is opt-in discovery, which reads browser-history hosts and mail From/Date headers after the user said yes, and writes only tool names, counts and years.
+- Never quote a URL, web address, sender address or subject to the user, even from discovery.
 - Tool evidence is a count. Never tell the user which file or folder matched a tool; if they ask, let them look themselves.
 - Record owner-reported tools only from the public list. Do not write internal or unlisted tool names into any output.

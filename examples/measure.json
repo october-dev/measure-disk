@@ -2,9 +2,9 @@
   "schema": "october.measure/v1",
   "kind": "disk",
   "tool": "measure-disk",
-  "tool_version": "0.2.0",
-  "measured_at": "2026-11-27T19:14:13Z",
-  "label": "demo-laptop",
+  "tool_version": "0.3.0",
+  "measured_at": "2026-11-27T19:20:59Z",
+  "label": "darwin-disk",
   "tags": [],
   "cutoff": "2025-01-01",
   "machine": {
@@ -15,9 +15,9 @@
   "totals": {
     "roots": 1,
     "files_scanned": 21,
-    "bytes_scanned": 684,
+    "bytes_scanned": 869,
     "categorised_files": 19,
-    "categorised_bytes": 675,
+    "categorised_bytes": 860,
     "uncategorised_files": 2,
     "uncategorised_bytes": 9,
     "cloud_placeholders_not_read": 0,
@@ -58,6 +58,23 @@
       },
       "what_buyers_use_it_for": "Compressed archives (contents not opened)",
       "measure_next_with": null
+    },
+    "email_archives": {
+      "label": "Email archives",
+      "files": 1,
+      "bytes": 193,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".mbox": 1
+      },
+      "what_buyers_use_it_for": "Email: how work was negotiated and decided",
+      "measure_next_with": "measure-data"
     },
     "datasets": {
       "label": "Datasets and exports",
@@ -150,23 +167,6 @@
       "what_buyers_use_it_for": "Business operations, finance and planning data",
       "measure_next_with": "measure-data"
     },
-    "email_archives": {
-      "label": "Email archives",
-      "files": 1,
-      "bytes": 8,
-      "pre_cutoff_files": 0,
-      "by_year": {
-        "2026": 1
-      },
-      "by_size": {
-        "<1 MB": 1
-      },
-      "top_extensions": {
-        ".mbox": 1
-      },
-      "what_buyers_use_it_for": "Email: how work was negotiated and decided",
-      "measure_next_with": "measure-data"
-    },
     "3d_and_cad": {
       "label": "3D and CAD",
       "files": 1,
@@ -247,26 +247,26 @@
   "tools_detection": {
     "status": "done",
     "list": "measure-data docs/tools.json (vendored)",
-    "list_schema": "october.measure-data.tools/v2",
+    "list_schema": "october.measure-data.tools/v3",
     "tools_on_list": 226,
     "tools_with_local_signals": 45,
     "peeked_inside_files": true,
-    "app_data_checked": true,
-    "note": "evidence = number of matching files or folders; names and paths are never written"
+    "app_data_checked": false,
+    "note": "disk: evidence = matching files or folders; browser: visits; mail: emails. Names, paths, URLs and addresses are never written"
   },
   "tools_detected": [
-    {
-      "tool": "Slack",
-      "category": "Messaging",
-      "evidence": 3,
-      "next_step": "measure-data \u2192 slack",
-      "source": "disk"
-    },
     {
       "tool": "Code repositories (generic, any git host)",
       "category": "Code management",
       "evidence": 2,
       "next_step": "measure-code",
+      "source": "disk"
+    },
+    {
+      "tool": "Slack",
+      "category": "Messaging",
+      "evidence": 2,
+      "next_step": "measure-data \u2192 slack",
       "source": "disk"
     },
     {
@@ -305,13 +305,6 @@
       "source": "disk"
     },
     {
-      "tool": "Microsoft Teams",
-      "category": "Messaging",
-      "evidence": 1,
-      "next_step": "export, then measure-data \u2192 files",
-      "source": "disk"
-    },
-    {
       "tool": "PostgreSQL",
       "category": "Infra & databases",
       "evidence": 1,
@@ -333,11 +326,76 @@
       "source": "disk"
     },
     {
-      "tool": "Zoom",
-      "category": "Other",
-      "evidence": 1,
-      "next_step": "export, then measure-data \u2192 files",
-      "source": "disk"
+      "tool": "HubSpot",
+      "category": "CRM",
+      "source": "browser",
+      "visits": 3,
+      "first_year": 2021,
+      "last_year": 2023,
+      "next_step": "export, then measure-data \u2192 files"
+    },
+    {
+      "tool": "Mixpanel",
+      "category": "Analytics",
+      "source": "browser",
+      "visits": 2,
+      "first_year": 2020,
+      "last_year": 2020,
+      "next_step": "export, then measure-data \u2192 files"
+    },
+    {
+      "tool": "Stripe",
+      "category": "Finance",
+      "source": "browser",
+      "visits": 2,
+      "first_year": 2024,
+      "last_year": 2024,
+      "next_step": "export, then measure-data \u2192 files"
+    },
+    {
+      "tool": "Slack",
+      "category": "Messaging",
+      "source": "browser",
+      "visits": 1,
+      "first_year": 2022,
+      "last_year": 2022,
+      "next_step": "measure-data \u2192 slack"
+    },
+    {
+      "tool": "GitHub",
+      "category": "Code management",
+      "source": "mail",
+      "emails": 1,
+      "first_year": 2019,
+      "last_year": 2019,
+      "next_step": "measure-code"
+    },
+    {
+      "tool": "HubSpot",
+      "category": "CRM",
+      "source": "mail",
+      "emails": 1,
+      "first_year": 2020,
+      "last_year": 2020,
+      "next_step": "export, then measure-data \u2192 files"
+    },
+    {
+      "tool": "Slack",
+      "category": "Messaging",
+      "source": "mail",
+      "emails": 1,
+      "first_year": 2022,
+      "last_year": 2022,
+      "next_step": "measure-data \u2192 slack"
+    },
+    {
+      "tool": "Stripe",
+      "category": "Finance",
+      "source": "mail",
+      "emails": 1,
+      "first_year": 2023,
+      "last_year": 2023,
+      "next_step": "export, then measure-data \u2192 files"
     }
   ],
   "tools_not_detected_by_category": {
@@ -353,6 +411,7 @@
       "HipChat",
       "Humanity",
       "Lark",
+      "Microsoft Teams",
       "OneSignal",
       "Perplexity",
       "Pumble",
@@ -471,7 +530,6 @@
       "Sage 300 CRE",
       "Sage Intacct",
       "Square",
-      "Stripe",
       "Tally",
       "Unleashed",
       "Xero",
@@ -486,7 +544,6 @@
       "Grafana",
       "Meta Ads",
       "Metabase",
-      "Mixpanel",
       "PostHog",
       "Power BI",
       "Segment",
@@ -539,7 +596,6 @@
       "Azure DevOps",
       "Bitbucket",
       "Cursor",
-      "GitHub",
       "GitLab",
       "GitLab wiki",
       "Helix Swarm",
@@ -579,8 +635,30 @@
       "SkuVault",
       "Twilio",
       "Webflow",
-      "Zadarma"
+      "Zadarma",
+      "Zoom"
     ]
+  },
+  "discover_tools": "partly_not_permitted",
+  "discover_tools_detail": {
+    "browsers": {
+      "Chrome": "read",
+      "Edge": "not_found",
+      "Brave": "not_found",
+      "Arc": "not_found",
+      "Firefox": "read",
+      "Safari": "not_permitted"
+    },
+    "mail": {
+      "Apple Mail": "read",
+      "Thunderbird": "read",
+      "Outlook (Mac)": "not_found",
+      "mail files on the scanned roots": {
+        "mbox_read": 1,
+        "eml_read": 0,
+        "pst_or_ost_not_readable": 0
+      }
+    }
   },
   "tools_owner_reported": {
     "status": "answered",
@@ -597,7 +675,7 @@
         "category": "Finance",
         "next_step": "export, then measure-data \u2192 files",
         "source": "owner",
-        "also_detected": false
+        "also_detected": true
       },
       {
         "tool": "Google Analytics",
@@ -628,7 +706,7 @@
     },
     {
       "tool": "tools",
-      "why": "12 tools detected on disk; follow each one's next step in Tools detected, then ask which other tools the company uses"
+      "why": "13 tools detected; follow each one's next step in Tools detected, then ask which other tools the company uses"
     }
   ],
   "privacy": {

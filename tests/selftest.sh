@@ -130,8 +130,8 @@ assert all(t["source"] == "disk" and set(t) == {"tool", "category", "evidence", 
            for t in d["tools_detected"])
 nd = d["tools_not_detected_by_category"]
 assert "Slack" not in nd["Messaging"] and "Stripe" in nd["Finance"]
-assert "## 5. Tools detected" in rep and "| Slack | Messaging | 3 | measure-data \u2192 slack |" in rep, rep
-assert "Not seen on disk" in rep
+assert "## 5. Tools detected" in rep and "| Slack | Messaging | disk | 3 files or folders | - | measure-data \u2192 slack |" in rep, rep
+assert "Not detected (cloud-only" in rep
 o = d["tools_owner_reported"]
 assert o["status"] == "answered" and o["unlisted_count"] == 1, o
 assert [t["tool"] for t in o["tools"]] == ["HubSpot", "Stripe", "Google Analytics"], o
@@ -154,5 +154,111 @@ for leak in ("zq", "Zq", "ZQ", "general", "hello team", "example", "IndexedDB", 
              "ZqInternalTool", "Record ID", "Contact owner", "channels.json", "PostgreSQL database dump", str(w)):
     assert leak not in text, leak
 print("selftest: tool detection and owner-reported tools OK")
+EOF
+# Opt-in discovery: synthetic browser history and mail stores under a fake home folder.
+H="$WORK/home"
+cat > "$R/ZqDocs/zqfounder.mbox" <<'MBOX'
+From billing@hubspot.com Mon Jan  6 10:00:00 2020
+From: HubSpot Billing <billing@hubspot.com>
+To: zq@zq.example
+Subject: zq secret subject
+Date: Mon, 06 Jan 2020 10:00:00 +0000
+
+zq secret body
+MBOX
+"$PY" - "$H" <<'EOF'
+import datetime as dt, os, sqlite3, sys, pathlib
+h = pathlib.Path(sys.argv[1]); sup = h / "Library" / "Application Support"
+def chrome(path, visits):
+    path.parent.mkdir(parents=True); con = sqlite3.connect(path)
+    con.execute("CREATE TABLE urls (id INTEGER PRIMARY KEY, url TEXT, visit_count INTEGER)")
+    con.execute("CREATE TABLE visits (id INTEGER PRIMARY KEY, url INTEGER, visit_time INTEGER)")
+    for i, (url, years) in enumerate(visits, 1):
+        con.execute("INSERT INTO urls VALUES (?, ?, ?)", (i, url, len(years)))
+        for y in years:
+            us = int((dt.datetime(y, 6, 1) - dt.datetime(1601, 1, 1)).total_seconds() * 1e6)
+            con.execute("INSERT INTO visits (url, visit_time) VALUES (?, ?)", (i, us))
+    con.commit(); con.close()
+chrome(sup / "Google/Chrome/Default/History", [
+    ("https://app.hubspot.com/contacts/zq-portal/123", [2021, 2022, 2023]),
+    ("https://dashboard.stripe.com/zq-acct/payments", [2024, 2024]),
+    ("https://zq-secret.example/path?q=zq", [2020] * 5),
+    ("https://slack.com.zq.example/", [2020]), ("https://evil-slack.com/", [2020])])
+chrome(sup / "Google/Chrome/Profile 1/History", [("https://zqteam.slack.com/archives/C1", [2022])])
+ff = sup / "Firefox/Profiles/zq.default/places.sqlite"; ff.parent.mkdir(parents=True)
+con = sqlite3.connect(ff)
+con.execute("CREATE TABLE moz_places (id INTEGER PRIMARY KEY, url TEXT, rev_host TEXT)")
+con.execute("CREATE TABLE moz_historyvisits (id INTEGER PRIMARY KEY, place_id INTEGER, visit_date INTEGER)")
+con.execute("INSERT INTO moz_places VALUES (1, 'https://mixpanel.com/project/zq', 'moc.lenapxim.')")
+for _ in range(2):
+    con.execute("INSERT INTO moz_historyvisits (place_id, visit_date) VALUES (1, ?)",
+                (int(dt.datetime(2020, 3, 1, tzinfo=dt.timezone.utc).timestamp() * 1e6),))
+con.commit(); con.close()
+saf = h / "Library/Safari/History.db"; saf.parent.mkdir(parents=True); saf.write_bytes(b"SQLite format 3\0")
+os.chmod(saf, 0)   # stands in for a store macOS will not open without Full Disk Access
+tb = h / "Library/Thunderbird/Profiles/zq.default/Mail/Local Folders"; tb.mkdir(parents=True)
+(tb / "Inbox").write_text(
+    "From - Tue Jan 01 00:00:00 2019\nFrom: GitHub <notifications@github.com>\nSubject: zq secret subject\n"
+    "Date: Tue, 01 Jan 2019 00:00:00 +0000\n\nzq secret body\nFrom the team\n\n"
+    "From - Wed Jan 02 00:00:00 2019\nFrom: Zq Founder <zq@zq.example>\nSubject: zq secret subject\n\nbody\n\n"
+    "From - Thu Mar 03 00:00:00 2022\nFrom: Slack <no-reply@slack.com>\nDate: Thu, 03 Mar 2022 00:00:00 +0000\n\nbody\n")
+(tb / "Inbox.msf").write_text("// index")
+am = h / "Library/Mail/V10/zq-account/INBOX.mbox/Messages"; am.mkdir(parents=True)
+msg = b"From: Stripe <receipts@stripe.com>\nDate: Sun, 05 Mar 2023 00:00:00 +0000\nSubject: zq secret subject\n\nzq\n"
+(am / "1.emlx").write_bytes(str(len(msg)).encode() + b"\n" + msg)
+EOF
+D="$HERE/scripts/measure_disk.py"
+"$PY" "$D" "$R" --out "$WORK/disc" --no-apps --discover-tools --yes --discover-home "$H" --discover-layout darwin 2>/dev/null
+if "$PY" "$D" "$R" --out "$WORK/refused" --no-apps --discover-tools </dev/null 2>/dev/null; then
+  echo "discovery ran without consent"; exit 1
+fi
+test ! -e "$WORK/refused/measure.json"
+"$PY" "$D" "$R" --out "$WORK/discdeclined" --no-apps --discover-declined 2>/dev/null
+"$PY" - "$WORK" "$HERE" <<'EOF'
+import io, json, os, sys, pathlib
+w, here = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+sys.path.insert(0, str(here / "scripts"))
+import discover_tools as dt_
+class Tty(io.StringIO):
+    def isatty(self): return True
+err = io.StringIO()
+assert dt_.ask_consent(Tty("yes\n"), err) is True and dt_.ask_consent(Tty("no\n"), io.StringIO()) is False
+assert dt_.ask_consent(io.StringIO("yes\n"), io.StringIO()) is False          # no terminal, no consent
+p = err.getvalue()
+assert "browser history" in p and "From and Date headers" in p and "nothing leaves" in p and "Full Disk Access" in p
+d = json.loads((w / "disc/measure.json").read_text()); rep = (w / "disc/report.md").read_text()
+rows = d["tools_detected"]
+br = {t["tool"]: t for t in rows if t["source"] == "browser"}
+ml = {t["tool"]: t for t in rows if t["source"] == "mail"}
+assert set(br) == {"HubSpot", "Stripe", "Slack", "Mixpanel"}, br
+assert (br["HubSpot"]["visits"], br["HubSpot"]["first_year"], br["HubSpot"]["last_year"]) == (3, 2021, 2023)
+assert (br["Stripe"]["visits"], br["Stripe"]["first_year"]) == (2, 2024) and br["Slack"]["visits"] == 1
+assert (br["Mixpanel"]["visits"], br["Mixpanel"]["first_year"]) == (2, 2020)
+assert set(ml) == {"GitHub", "Slack", "Stripe", "HubSpot"}, ml
+assert (ml["GitHub"]["emails"], ml["GitHub"]["first_year"]) == (1, 2019) and ml["Slack"]["last_year"] == 2022
+assert ml["Stripe"]["first_year"] == 2023 and ml["HubSpot"]["first_year"] == 2020
+for t in br.values():
+    assert set(t) == {"tool", "category", "source", "visits", "first_year", "last_year", "next_step"}, t
+for t in ml.values():
+    assert set(t) == {"tool", "category", "source", "emails", "first_year", "last_year", "next_step"}, t
+assert any(t["source"] == "disk" and t["tool"] == "Slack" for t in rows)
+det = d["discover_tools_detail"]
+assert det["browsers"]["Chrome"] == "read" and det["browsers"]["Firefox"] == "read", det
+assert det["browsers"]["Edge"] == "not_found", det
+assert det["mail"]["Apple Mail"] == "read" and det["mail"]["Thunderbird"] == "read", det
+assert det["mail"]["mail files on the scanned roots"]["mbox_read"] == 1, det
+if os.geteuid() != 0:
+    assert det["browsers"]["Safari"] == "not_permitted" and d["discover_tools"] == "partly_not_permitted", det
+assert "| HubSpot | CRM | browser | 3 visits | 2021-2023 |" in rep and "| GitHub | Code management | mail | 1 email | 2019 |" in rep, rep
+assert "Stripe" not in d["tools_not_detected_by_category"].get("Finance", [])
+assert json.loads((w / "discdeclined/measure.json").read_text())["discover_tools"] == "declined"
+assert json.loads((w / "out/measure.json").read_text())["discover_tools"] == "not_asked"
+assert "declined browser-history" in (w / "discdeclined/report.md").read_text()
+text = "".join((w / m / f).read_text() for m in ("disc", "discdeclined") for f in ("measure.json", "report.md"))
+for leak in ("zq", "Zq", "example", "hubspot.com", "stripe.com", "slack.com", "mixpanel.com", "github.com", "@",
+             "secret", "contacts", "payments", "/archives/", "http", "Inbox", "History.db", "places.sqlite",
+             "Profile 1", str(w)):
+    assert leak not in text, leak
+print("selftest: tool discovery (browser history, mail headers, consent) OK")
 EOF
 echo "selftest: passed"

@@ -60,6 +60,16 @@ measure-out/disk/
 | **Tools detected** | the `local_signals` of the buyer tool list: export folders and zips (Slack, Discord, ChatGPT, Notion, Jira, Confluence), CSV headers (HubSpot, Salesforce, Shopify, Stripe, PayPal, Mailchimp, Jira, Asana), file types (QuickBooks `.qbw/.qbb`, `.mbox/.pst/.ost`, SQL dumps, `.fig`, `.blend`, Power BI, Tableau), Unity, Unreal and Godot projects, Perforce and SVN metadata, and desktop-app data folders that hold message or meeting caches (Slack, Discord, Teams, Zoom, Telegram, WhatsApp). Each tool gets a category, an evidence count and its next step, e.g. `measure-data → slack` |
 | **Work apps and sync** | Slack, Discord, Teams, Zoom, Notion, Linear, Figma, Outlook, Docker, database clients, Unity, Unreal, Blender, Adobe, Dropbox, Google Drive, OneDrive, Box, iCloud. Each one tells you which account to export next |
 
+### Opt-in: tool discovery from browser history and mail
+
+`--discover-tools` also reads, locally and read-only, the browser history of Chrome, Edge, Brave, Arc, Firefox and Safari (each database is copied to a temporary folder first, since browsers lock it, and deleted afterwards) and the From and Date headers of local mail (Apple Mail, Thunderbird, Outlook for Mac message sources, and `.mbox` / `.eml` files found on the scanned roots; `.pst` and `.ost` are counted but not readable without extra libraries). Visits are matched against each tool's `domains` and mail against its `mail_domains` in [`docs/tools.json`](docs/tools.json). Only the tool name, category, a visit or email count and the first and last year are written, as `browser` or `mail` rows in Tools detected. URLs, hosts, paths, subjects, bodies and addresses are never written, and nothing leaves the machine.
+
+It needs explicit consent, twice: the flag, and a yes. At a terminal the script prints what it will read and write and waits for `yes`. Non-interactive runs (agents) must pass `--discover-tools --yes`, which the agent only does after the user agreed in chat; without it the script refuses. `--discover-declined` records `discover_tools: declined`.
+
+On macOS, Safari history and Apple Mail need **Full Disk Access**: System Settings > Privacy & Security > Full Disk Access, turn on the terminal or agent app, restart it. Turn it off again there to revoke it. Without it those stores are recorded as `not_permitted` and the run carries on.
+
+Browser automation (browser-use, computer use) is not part of measure-disk. It never opens a browser or logs in to an account. At most, a later, user-supervised helper may export data from a tool.
+
 Cloud-only tools leave nothing on disk. The report lists the categories of tools it did **not** see, and the agent asks *"which of these do you also use?"*. The answers are recorded with `scripts/record_tools.py` as `tools_owner_reported` in `measure.json`, kept separate from `tools_detected`.
 
 The report ends with **next steps**: which repos go to `measure-code`, which files and exports go to `measure-data`, which creative files go to `measure-art`, and which apps to export from.
@@ -72,7 +82,7 @@ Dependencies, caches, build output, hidden folders and app bundles are skipped. 
 
 ## Privacy
 
-- No network calls. Read-only.
+- No network calls. Read-only. Browser history and mail headers are read only with `--discover-tools` and an explicit yes.
 - File metadata is read: name and extension (in memory, to classify), size and dates. To recognise tools it also reads, in memory, the member list of `.zip` files, the header line of `.csv` files and the first 4 KB of `.sql`, `.dump`, `.backup` and `.xml` files. `--no-peek` turns that off and matches names only. Mail, chat and database contents are never read.
 - Never emitted: file or folder names, paths, repository URLs, email addresses or any content. Tools are reported as a list name, a category and a count.
 - `--app-data-dir DIR` checks a copied user profile's app-data folder instead of this machine's; `--no-tools` skips tool detection.
@@ -87,7 +97,7 @@ PY=/usr/bin/python3 bash tests/selftest.sh
 MEASURE_DATA_DIR=../measure-data bash tests/selftest.sh   # also compare with a measure-data checkout
 ```
 
-It checks the vendored tool list against its hash, builds a synthetic laptop (code, documents, an mbox, a Slack export folder and zip, a Unity project, a HubSpot CSV, a QuickBooks file, a Postgres dump and fake app-data folders), checks the counts and detected tools, records owner-reported tools, and checks that no name, path or content leaks into the output.
+It checks the vendored tool list against its hash, runs opt-in discovery on synthetic Chrome, Firefox and Safari history and Thunderbird, Apple Mail and mbox mail (including a store that is not permitted and the consent refusal), builds a synthetic laptop (code, documents, an mbox, a Slack export folder and zip, a Unity project, a HubSpot CSV, a QuickBooks file, a Postgres dump and fake app-data folders), checks the counts and detected tools, records owner-reported tools, and checks that no name, path or content leaks into the output.
 
 ## License
 
