@@ -17,9 +17,14 @@ chat exports, databases, datasets, design and 3D files, game projects, audio, vi
 notebooks, archives and disk images. It also notes which work apps and cloud sync folders
 are present, so you know which accounts to export next.
 
+It also matches the `local_signals` of the buyer tool list (docs/tools.json, vendored from
+measure-data) to say which tools the company uses: file and folder names, the member list
+of .zip files, the header line of .csv files and the first 4 KB of a few dump formats, all in
+memory (--no-peek limits it to names). Desktop-app data folders are checked by name.
+
 What it never writes: file or folder names, paths, repository remotes, or any content.
-It never opens documents, mail or databases. Cloud-only placeholders are counted, never
-read, so nothing is downloaded.
+It never reads documents, mail or database contents. Cloud-only placeholders are counted,
+never read, so nothing is downloaded.
 
 Python 3.9+ standard library only. No network calls. Read-only.
 """
@@ -37,8 +42,11 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tool_signals  # noqa: E402
+
 TOOL = "measure-disk"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -239,7 +247,8 @@ def human(n: float) -> str:
 # Walk
 # --------------------------------------------------------------------------------------
 class Scan:
-    def __init__(self, cutoff: dt.date | None, max_files: int | None):
+    def __init__(self, cutoff: dt.date | None, max_files: int | None, detector=None):
+        self.detector = detector
         self.cutoff_ts = (dt.datetime(cutoff.year, cutoff.month, cutoff.day, tzinfo=dt.timezone.utc).timestamp()
                           if cutoff else None)
         self.max_files = max_files
@@ -350,6 +359,13 @@ class Scan:
                 self.unreadable_dirs += 1
                 continue
             names = {e.name for e in entries}
+            det = self.detector
+            if det:
+                det.folder(d.name, names)
+                if d.name in APP_DATA_PARENTS:
+                    for e in entries:
+                        if e.is_dir(follow_symlinks=False):
+                            det.app_data_child(d.name, e.name)
             # project / export / git detection for this folder (names stay in memory only)
             for marker, kind in PROJECT_MARKERS.items():
                 if marker in names:
@@ -370,6 +386,8 @@ class Scan:
                     if e.is_dir(follow_symlinks=False):
                         n = e.name
                         if n == ".git":
+                            if det:
+                                det.hidden_folder(n)
                             self.add_git(Path(e.path))
                             continue
                         low = n.lower()
@@ -382,6 +400,8 @@ class Scan:
                         if (n in SKIP_DIRS or low.endswith(SKIP_DIR_SUFFIXES) or n.startswith(".")
                                 or (n in HOME_ONLY_SKIPS and d == self.home)):
                             self.skipped_dirs += 1
+                            if det:
+                                det.hidden_folder(n)
                             continue
                         stack.append(Path(e.path))
                     elif e.is_file(follow_symlinks=False):
@@ -391,7 +411,10 @@ class Scan:
                                 self.projects[kind] += 1
                         if low == "projectversion.txt" and d.name == "ProjectSettings":
                             self.projects["Unity game"] += 1
-                        self.add_file(e.name, e.stat(follow_symlinks=False))
+                        st = e.stat(follow_symlinks=False)
+                        self.add_file(e.name, st)
+                        if det:
+                            det.file(e.name, e.path, is_placeholder(st))
                         if self.max_files and self.files >= self.max_files:
                             self.truncated = True
                             return
@@ -418,6 +441,22 @@ def app_dirs() -> list[Path]:
                                   os.path.join(env.get("LOCALAPPDATA", ""), "Programs")) if p]
     return [home / ".config", home / ".local" / "share", Path("/usr/share/applications"), Path("/opt"),
             home / ".var" / "app", Path("/snap")]
+
+
+# Folders that hold per-app data folders, for copied user profiles found during the walk.
+APP_DATA_PARENTS = {"Application Support", "Containers", "Group Containers", "Roaming", "Local"}
+
+
+def app_data_roots() -> list[Path]:
+    """Where desktop apps keep their data (message and meeting caches live here)."""
+    home = Path.home()
+    sysname = platform.system()
+    if sysname == "Darwin":
+        lib = home / "Library"
+        return [lib / "Application Support", lib / "Containers", lib / "Group Containers"]
+    if sysname == "Windows":
+        return [Path(p) for p in (os.environ.get("APPDATA", ""), os.environ.get("LOCALAPPDATA", "")) if p]
+    return [home / ".config", home / ".local" / "share", home / ".var" / "app"]
 
 
 def detect_apps() -> dict:
@@ -499,8 +538,28 @@ HIGH_VALUE = ["source_code", "email_archives", "databases", "datasets", "design_
               "game_assets", "spreadsheets", "documents", "notebooks", "logs", "presentations"]
 
 
+def tools_block(scan: Scan, app_data_checked: bool) -> dict:
+    det = scan.detector
+    if det is None:
+        return {"tools_detection": {"status": "tool list not found"}, "tools_detected": [],
+                "tools_not_detected_by_category": {}}
+    found = det.results()
+    doc = det.doc
+    return {
+        "tools_detection": {
+            "status": "done", "list": "measure-data docs/tools.json (vendored)", "list_schema": doc.get("schema"),
+            "tools_on_list": len(doc["tools"]),
+            "tools_with_local_signals": sum(1 for t in doc["tools"] if t.get("local_signals")),
+            "peeked_inside_files": det.peek, "app_data_checked": app_data_checked,
+            "note": "evidence = number of matching files or folders; names and paths are never written",
+        },
+        "tools_detected": found,
+        "tools_not_detected_by_category": tool_signals.not_detected(doc, [t["tool"] for t in found]),
+    }
+
+
 def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt.date | None,
-          apps: dict, mail: dict, include_system: bool) -> dict:
+          apps: dict, mail: dict, include_system: bool, app_data_checked: bool = False) -> dict:
     cats = {}
     for k in CATEGORIES:
         c = scan.cat.get(k)
@@ -538,6 +597,10 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
     for app, info in apps.items():
         if info["type"] in ("chat", "docs", "tickets", "email", "databases", "meetings"):
             steps.append({"tool": "export", "why": f"{app} is installed: {info['next_step']}"})
+    tb = tools_block(scan, app_data_checked)
+    if tb["tools_detected"]:
+        steps.append({"tool": "tools", "why": plural(len(tb["tools_detected"]), "tool") + " detected on disk;"
+                      " follow each one's next step in Tools detected, then ask which other tools the company uses"})
     if scan.placeholders:
         steps.append({"tool": "rescan", "why": f"{scan.placeholders:,} cloud-only files ({human(scan.placeholder_bytes)})"
                       " were not counted; make them available offline and run again"})
@@ -575,10 +638,49 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
         "notion_like_export_folders": scan.notion_like_dirs,
         "local_mail": mail,
         "apps_and_sync": apps,
+        **tb,
+        "tools_owner_reported": {"status": "not_asked", "tools": [], "unlisted_count": 0},
         "next_steps": steps,
         "privacy": {"names": "not emitted", "paths": "not emitted", "content": "never opened",
                     "remotes": "presence only, URLs not read into output"},
     }
+
+
+def tools_report(d: dict) -> list:
+    td = d.get("tools_detection", {})
+    if td.get("status") != "done":
+        return ["- Tool list not found (docs/tools.json); detection skipped"]
+    L = [f"Matched against the {td['tools_on_list']:,} tools buyers ask about ({td['tools_with_local_signals']:,} of"
+         " them leave traces on disk). Evidence is the number of matching files or folders.", ""]
+    if d["tools_detected"]:
+        L += ["| tool | category | evidence | next step |", "|---|---|---|---|"]
+        L += [f"| {t['tool']} | {t['category']} | {t['evidence']:,} | {t['next_step']} |" for t in d["tools_detected"]]
+    else:
+        L.append("- No tools detected on disk")
+    nd = d.get("tools_not_detected_by_category") or {}
+    if nd:
+        L += ["", "Not seen on disk (cloud-only tools leave no trace, so ask the owner): "
+              + ", ".join(f"{c} {len(v)}" for c, v in nd.items())]
+    return L
+
+
+def owner_report(d: dict) -> list:
+    o = d.get("tools_owner_reported") or {}
+    st = o.get("status", "not_asked")
+    if st == "not_asked":
+        return ["- Not asked yet. The agent shows the categories above and asks which of these tools the company also uses."]
+    if st == "declined":
+        return ["- The owner chose not to answer."]
+    L = ["Named by the owner when asked (kept apart from the tools detected on disk):", ""]
+    if o.get("tools"):
+        L += ["| tool | category | next step | also detected on disk |", "|---|---|---|---|"]
+        L += [f"| {t['tool']} | {t['category']} | {t['next_step']} | {'yes' if t.get('also_detected') else 'no'} |"
+              for t in o["tools"]]
+    else:
+        L.append("- None of the listed tools")
+    if o.get("unlisted_count"):
+        L += ["", f"- Plus {o['unlisted_count']:,} tool(s) not on the list (names not recorded)"]
+    return L
 
 
 def report(d: dict) -> str:
@@ -635,9 +737,13 @@ def report(d: dict) -> str:
         L += [f"| {a} | {i['type']} | {i['next_step']} |" for a, i in d["apps_and_sync"].items()]
     if not (d["exports_found"] or d["local_mail"] or d["apps_and_sync"]):
         L.append("- None found")
-    L += ["", "## 5. By year (all files, last modified)", ""]
+    L += ["", "## 5. Tools detected", ""]
+    L += tools_report(d)
+    L += ["", "## 6. Tools the owner reported", ""]
+    L += owner_report(d)
+    L += ["", "## 7. By year (all files, last modified)", ""]
     L += [f"- {y}: {n:,}" for y, n in d["by_year"].items()] or ["- none"]
-    L += ["", "## 6. Next steps", ""]
+    L += ["", "## 8. Next steps", ""]
     L += [f"{i}. **{s['tool']}**: {s['why']}" for i, s in enumerate(d["next_steps"], 1)] or ["Nothing to do."]
     L += ["", "Send `measure.json` and this report to whoever is valuing the data. They hold counts only.", ""]
     return "\n".join(L)
@@ -655,6 +761,12 @@ def main(argv=None) -> int:
     ap.add_argument("--no-apps", action="store_true",
                     help="skip installed-app and local-mail checks (use when scanning someone else's drive)")
     ap.add_argument("--max-files", type=int, default=None, help="stop after this many files (quick look)")
+    ap.add_argument("--no-tools", action="store_true", help="skip buyer-tool detection from docs/tools.json")
+    ap.add_argument("--no-peek", action="store_true",
+                    help="tool detection by names only: do not read zip member lists, CSV header lines or file heads")
+    ap.add_argument("--app-data-dir", action="append", default=[],
+                    help="check this folder for desktop-app data instead of the OS defaults (repeatable;"
+                         " works with --no-apps, e.g. a copied user profile)")
     a = ap.parse_args(argv)
 
     roots = [Path(r).expanduser().resolve() for r in (a.roots or [str(Path.home())])]
@@ -669,7 +781,14 @@ def main(argv=None) -> int:
         HOME_ONLY_SKIPS.clear()
     label = a.label or f"{platform.system().lower()}-disk"
 
-    scan = Scan(cutoff, a.max_files)
+    detector = None
+    if not a.no_tools:
+        doc = tool_signals.load_tools()
+        if doc is None:
+            print("tool list docs/tools.json not found; skipping tool detection", file=sys.stderr)
+        else:
+            detector = tool_signals.ToolDetector(doc, peek=not a.no_peek)
+    scan = Scan(cutoff, a.max_files, detector)
     for r in roots:
         print(f"scanning root {roots.index(r) + 1} of {len(roots)} ...", file=sys.stderr)
         scan.walk(r)
@@ -682,7 +801,11 @@ def main(argv=None) -> int:
         mail = count_local_mail()
         if "Apple Mail" in mail:
             apps["Mail"] = {"type": APP_SOURCES["Mail"][0], "next_step": APP_SOURCES["Mail"][1]}
-    d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data)
+    app_data_checked = False
+    if detector and (a.app_data_dir or not a.no_apps):
+        detector.scan_app_data([Path(p).expanduser() for p in a.app_data_dir] or app_data_roots())
+        app_data_checked = True
+    d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data, app_data_checked)
     (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(report(d))
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)

@@ -1,0 +1,2807 @@
+{
+ "schema": "october.measure-data.tools/v2",
+ "sources": [
+  "slack",
+  "discord",
+  "notion",
+  "clickup",
+  "jira",
+  "tickets",
+  "mbox",
+  "sql",
+  "bigquery",
+  "files",
+  "export then files"
+ ],
+ "categories": [
+  "Messaging",
+  "Emailing",
+  "Project management",
+  "Support",
+  "CRM",
+  "Finance",
+  "Analytics",
+  "Infra & databases",
+  "Document storage",
+  "Code management",
+  "Design",
+  "Automation",
+  "Other"
+ ],
+ "tools": [
+  {
+   "tool": "ChatGPT",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Settings data export: the conversations JSON in the zip.",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "conversations.json",
+      "chat.html"
+     ]
+    ],
+    "zip_contains": [
+     [
+      "conversations.json",
+      "chat.html"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Claude",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Account data export: the conversations JSON in the zip.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Connecteam",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "CSV exports of chats, time clock and task records.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Discord",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "discord",
+   "export": "Per-channel JSON from DiscordChatExporter, or the account data package.",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "account",
+      "messages",
+      "servers"
+     ]
+    ],
+    "zip_contains": [
+     [
+      "messages/index.json",
+      "servers/index.json"
+     ]
+    ],
+    "app_data": [
+     "discord"
+    ]
+   }
+  },
+  {
+   "tool": "Facebook Messenger",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Page inbox conversations via Meta Business data download (JSON).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Gemini",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Google Takeout 'My Activity' for Gemini apps.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Google Chat",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Google Takeout (or Vault) export of spaces and DMs as JSON.",
+   "local_signals": {
+    "zip_contains": [
+     [
+      "Takeout/Google Chat/Groups/*"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Grok",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Account data export of conversations.",
+   "local_signals": {}
+  },
+  {
+   "tool": "HipChat",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "The legacy data export archive, if it was kept before shutdown.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Humanity",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "CSV reports of shifts, schedules and staff messages.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Lark",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Admin data export of chats and docs.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Microsoft Teams",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Admin eDiscovery or Graph export of chats and channel posts as JSON or HTML.",
+   "local_signals": {
+    "app_data": [
+     "Microsoft/Teams",
+     "Microsoft/Microsoft Teams",
+     "com.microsoft.teams",
+     "com.microsoft.teams2",
+     "Packages/MSTeams_8wekyb3d8bbwe"
+    ]
+   }
+  },
+  {
+   "tool": "OneSignal",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "CSV of notifications sent and delivery stats.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Perplexity",
+   "category": "Messaging",
+   "categories": [
+    "Messaging",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Thread export or account data request.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Pumble",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Workspace message export (admin) as JSON or CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Skype",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Account data export of conversations (JSON inside a tar).",
+   "local_signals": {
+    "app_data": [
+     "Microsoft/Skype for Desktop"
+    ]
+   }
+  },
+  {
+   "tool": "Slack",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "slack",
+   "export": "Workspace export zip from the admin settings; DMs and private channels need a plan that allows them.",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "channels.json",
+      "users.json"
+     ]
+    ],
+    "zip_contains": [
+     [
+      "channels.json",
+      "users.json"
+     ]
+    ],
+    "app_data": [
+     "Slack",
+     "com.tinyspeck.slackmacgap"
+    ]
+   }
+  },
+  {
+   "tool": "Telegram",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Telegram Desktop 'Export chat history' in machine-readable JSON.",
+   "local_signals": {
+    "files": [
+     "export_results.html"
+    ],
+    "folders": [
+     "ChatExport_*",
+     "DataExport_*"
+    ],
+    "app_data": [
+     "Telegram Desktop",
+     "TelegramDesktop",
+     "*.ru.keepcoder.Telegram"
+    ]
+   }
+  },
+  {
+   "tool": "WhatsApp",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Per-chat 'Export chat' text files, or the Business API message log.",
+   "local_signals": {
+    "files": [
+     "WhatsApp Chat with *.txt",
+     "WhatsApp Chat - *.txt",
+     "WhatsApp Chat with *.zip",
+     "WhatsApp Chat - *.zip"
+    ],
+    "zip_contains": [
+     [
+      "_chat.txt"
+     ]
+    ],
+    "app_data": [
+     "WhatsApp",
+     "group.net.whatsapp.WhatsApp.shared",
+     "Packages/5319275A.WhatsAppDesktop_*"
+    ]
+   }
+  },
+  {
+   "tool": "Ytel",
+   "category": "Messaging",
+   "categories": [
+    "Messaging"
+   ],
+   "source": "export then files",
+   "export": "Call and SMS logs as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Attentive",
+   "category": "Emailing",
+   "categories": [
+    "CRM",
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Subscriber and campaign performance CSVs.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Cordial",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Contact and message-event exports from the data jobs area.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Customer.io",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "People and segment CSVs, plus delivery data exports.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Email archives (generic mbox / eml)",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "mbox",
+   "export": "Any mailbox saved as .mbox or .eml files (Thunderbird, Apple Mail export, old backups).",
+   "local_signals": {
+    "files": [
+     "*.mbox",
+     "*.mbx",
+     "*.eml",
+     "*.emlx"
+    ]
+   }
+  },
+  {
+   "tool": "Gmail",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "mbox",
+   "export": "Google Takeout Mail as .mbox files, one per label.",
+   "local_signals": {
+    "files": [
+     "All mail Including Spam and Trash.mbox"
+    ],
+    "zip_contains": [
+     [
+      "Takeout/Mail/*.mbox"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Google Workspace",
+   "category": "Emailing",
+   "categories": [
+    "Document storage",
+    "Emailing"
+   ],
+   "source": "mbox",
+   "export": "Admin data export or Vault: mail as mbox, Drive as a synced folder.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Klaviyo",
+   "category": "Emailing",
+   "categories": [
+    "CRM",
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Profiles, lists and campaign or flow metrics as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Mailchimp",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Audience, campaign and report CSV exports.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Email Address",
+      "MEMBER_RATING",
+      "OPTIN_TIME"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Mailmodo",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Contact lists and campaign reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Microsoft 365",
+   "category": "Emailing",
+   "categories": [
+    "Document storage",
+    "Emailing",
+    "Messaging"
+   ],
+   "source": "mbox",
+   "export": "Mailboxes exported as PST and converted to mbox; OneDrive and SharePoint as a synced folder.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Outlook / Exchange Online",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "mbox",
+   "export": "Export mailboxes to PST, then convert each to mbox.",
+   "local_signals": {
+    "files": [
+     "*.pst",
+     "*.ost",
+     "*.olm"
+    ],
+    "app_data": [
+     "UBF8T346G9.Office/Outlook",
+     "Microsoft/Outlook"
+    ]
+   }
+  },
+  {
+   "tool": "Postscript",
+   "category": "Emailing",
+   "categories": [
+    "CRM",
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Subscriber list and campaign report CSVs.",
+   "local_signals": {}
+  },
+  {
+   "tool": "SendGrid",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Contacts CSV plus the email activity feed export.",
+   "local_signals": {}
+  },
+  {
+   "tool": "SiteGround Mail",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "mbox",
+   "export": "Pull the mailbox over IMAP into a local client, then save it as mbox.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zoho Mail",
+   "category": "Emailing",
+   "categories": [
+    "Emailing"
+   ],
+   "source": "mbox",
+   "export": "Per-folder export in EML or mbox format from the mail settings.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Airtable",
+   "category": "Project management",
+   "categories": [
+    "Other",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Each table's grid view downloaded as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Asana",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Per-project CSV export of tasks.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Task ID",
+      "Section/Column"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Avaza",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Task and timesheet reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Basecamp",
+   "category": "Project management",
+   "categories": [
+    "Messaging",
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Account export archive; to-dos and messages as CSV or JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "ClickUp",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "clickup",
+   "export": "Workspace CSV export, or task JSON pulled from the API.",
+   "local_signals": {}
+  },
+  {
+   "tool": "FunctionFox",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Project, task and timesheet reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Jira",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "jira",
+   "export": "Issue search export as CSV with all fields, or XML.",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "entities.xml",
+      "activeobjects.xml"
+     ]
+    ],
+    "zip_contains": [
+     [
+      "entities.xml",
+      "activeobjects.xml"
+     ]
+    ],
+    "csv_header": [
+     [
+      "Summary",
+      "Issue key",
+      "Issue id"
+     ]
+    ],
+    "file_head": [
+     {
+      "files": "*.xml",
+      "contains": "RSS generated by JIRA"
+     }
+    ]
+   }
+  },
+  {
+   "tool": "Kantata",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Project and task reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Linear",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Workspace CSV export of issues.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Mantis",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Issues view exported as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Monday.com",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Board export to Excel, saved as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Procore",
+   "category": "Project management",
+   "categories": [
+    "Document storage",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Project documents and RFI or submittal logs as CSV and PDF.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Redmine",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Issues list exported as CSV with all columns.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Shortcut",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Stories CSV export from the workspace settings.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Smartsheet",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Each sheet exported as CSV or Excel.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Teamwork",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Tasks exported as CSV per project.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Ticketing and project management (generic, tool-agnostic)",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Any ticket or task CSV with created, status and description columns.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Trello",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Board JSON export (or CSV on paid plans).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Wrike",
+   "category": "Project management",
+   "categories": [
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Task table exported to CSV or Excel.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Aircall",
+   "category": "Support",
+   "categories": [
+    "Other",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Call history CSV, plus recordings if they are wanted.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Freshchat",
+   "category": "Support",
+   "categories": [
+    "Messaging",
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Conversation reports exported as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Freshdesk",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Ticket export from the tickets view as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Help Scout",
+   "category": "Support",
+   "categories": [
+    "Emailing",
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Conversations exported as CSV from reports or via the API.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Helpwise",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Conversation and contact exports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "In-house support platform",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "A CSV or JSON dump of tickets with created dates and descriptions.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Intercom",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Conversation export (CSV) from the reports or data settings.",
+   "local_signals": {}
+  },
+  {
+   "tool": "JustCall",
+   "category": "Support",
+   "categories": [
+    "Messaging",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Call and SMS logs as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "LeadDesk",
+   "category": "Support",
+   "categories": [
+    "Other",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Call and campaign reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Plain",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Thread and customer data pulled from the API as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "ProductFruits",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Usage and feedback reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "RingCentral",
+   "category": "Support",
+   "categories": [
+    "Other",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Call log and message reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Ringover",
+   "category": "Support",
+   "categories": [
+    "Other",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Call history as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zendesk",
+   "category": "Support",
+   "categories": [
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Admin data export of tickets (JSON or CSV).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Amazon",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Seller Central order, inventory and business reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Ankorstore",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Order and retailer exports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Attio",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Each list or object exported as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "BigCommerce",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Orders, customers and products as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Breely",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Bookings and client records as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "ClickFunnels",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Contacts and order data as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Close CRM",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Leads, opportunities and activities as CSV or JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Copper",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Records exported as CSV from settings.",
+   "local_signals": {}
+  },
+  {
+   "tool": "CRM (generic, any CRM)",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Every object (contacts, companies, deals, activities) as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "DebtManager / CFT Pay",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Account, payment and collections reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Deltek Vantagepoint",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Finance",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Project, billing and CRM reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Dynamics 365",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Entity views exported to Excel or CSV, or a Dataverse export.",
+   "local_signals": {}
+  },
+  {
+   "tool": "FieldRoutes",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Customer, appointment and billing reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "GoHighLevel",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Emailing"
+   ],
+   "source": "export then files",
+   "export": "Contacts, opportunities and conversations as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Gorgias",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Ticket export as CSV from the views.",
+   "local_signals": {}
+  },
+  {
+   "tool": "HousecallPro",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Customers, jobs and invoices as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "HubSpot",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Export all records per object (contacts, companies, deals, tickets) as CSV.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Record ID",
+      "Contact owner"
+     ],
+     [
+      "Record ID",
+      "Deal owner"
+     ],
+     [
+      "Record ID",
+      "Company owner"
+     ],
+     [
+      "Record ID",
+      "Ticket owner"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "iClosed",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Bookings and contacts as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "iON Pool Care",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Customer and service history reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "JobNimbus",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Contacts, jobs and tasks as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "LeadSquared",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Leads and activities as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "LeadTruffle",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Lead lists as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Luma",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Event guest lists and registrations as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Pipedrive",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Deals, people, organizations and activities as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Salesflare",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Contacts, accounts and opportunities as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Salesforce",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Setup > Data Export: the weekly CSV zip of all objects.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Id",
+      "IsDeleted",
+      "SystemModstamp"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "ServiceTitan",
+   "category": "CRM",
+   "categories": [
+    "CRM"
+   ],
+   "source": "export then files",
+   "export": "Jobs, customers and invoices from reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Shopify",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Orders, customers and products as CSV from the admin.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Handle",
+      "Body (HTML)"
+     ],
+     [
+      "Financial Status",
+      "Fulfillment Status",
+      "Lineitem name"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "SMRT",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Finance",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Customer and transaction reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Total Office Manager",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Other",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Customer, job and invoice reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Vitally",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Accounts, users and notes as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Wodify",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Support"
+   ],
+   "source": "export then files",
+   "export": "Member, attendance and billing reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zoho (Desk, CRM, Cliq)",
+   "category": "CRM",
+   "categories": [
+    "CRM",
+    "Messaging",
+    "Support"
+   ],
+   "source": "tickets",
+   "export": "Desk tickets as CSV; CRM modules and Cliq chats via the data backup.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Agicap",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Cash-flow transactions as CSV or Excel.",
+   "local_signals": {}
+  },
+  {
+   "tool": "AppFolio",
+   "category": "Finance",
+   "categories": [
+    "CRM",
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Property, tenant and ledger reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Avalara",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Transaction and filing reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Bexio",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Invoices, contacts and bookings as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Bill.com",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Bills, invoices and vendor lists as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Brex",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Card and account transactions as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Chase Business",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Account activity downloads as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "DATEV",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Bookings in the DATEV export format (CSV).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Epicor ERP",
+   "category": "Finance",
+   "categories": [
+    "Finance",
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "BAQ or report exports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "FreshBooks",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Invoices, expenses and clients as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Inkle",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Bookkeeping and tax reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Kick",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Transactions and reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Klarna",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Settlement and order reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Mercury",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Account transactions as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "NetSuite",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Saved searches of transactions and records as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Odoo",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Records from any list view exported as CSV or Excel.",
+   "local_signals": {}
+  },
+  {
+   "tool": "PayPal",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Activity downloads as CSV.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Gross",
+      "Fee",
+      "Net",
+      "Transaction ID"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "QuickBooks",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Reports (general ledger, transactions) and lists as Excel or CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "QuickBooks Desktop",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Company file reports exported to Excel or CSV.",
+   "local_signals": {
+    "files": [
+     "*.qbw",
+     "*.qbb",
+     "*.qbm",
+     "*.qbx",
+     "*.qby"
+    ]
+   }
+  },
+  {
+   "tool": "Ramp",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Transactions and bills as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Sage 300 CRE",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Job cost and ledger reports as CSV or Excel.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Sage Intacct",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Reports and object lists as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Square",
+   "category": "Finance",
+   "categories": [
+    "CRM",
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Transactions, items and customers as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Stripe",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Payments, customers, invoices and balance reports as CSV.",
+   "local_signals": {
+    "csv_header": [
+     [
+      "Seller Message",
+      "Amount Refunded"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Tally",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Vouchers and ledgers exported as Excel or XML.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Unleashed",
+   "category": "Finance",
+   "categories": [
+    "Finance",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Inventory, orders and invoices as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Xero",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "General ledger, invoices and contacts as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zoho Books",
+   "category": "Finance",
+   "categories": [
+    "Finance"
+   ],
+   "source": "export then files",
+   "export": "Transactions and contacts as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Amplitude",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Raw event export (JSON) or charts as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "BigQuery",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Infra & databases"
+   ],
+   "source": "bigquery",
+   "export": "Table metadata only: `bq ls/show --format=json`, or INFORMATION_SCHEMA rows.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Datadog",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Dashboards, monitors and log archive metadata as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Google Ads",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Campaign, ad group and keyword reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Google Analytics",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Reports as CSV, or the BigQuery event export (then use bigquery).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Grafana",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Dashboard JSON models.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Meta Ads",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Ads Manager reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Metabase",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Saved questions as CSV, plus the app database dump.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Mixpanel",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Raw event export (JSONL) per date range.",
+   "local_signals": {}
+  },
+  {
+   "tool": "PostHog",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Event export as CSV or JSON, or a batch export to storage.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Power BI",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Report data exported as CSV, plus the .pbix files.",
+   "local_signals": {
+    "files": [
+     "*.pbix",
+     "*.pbit"
+    ]
+   }
+  },
+  {
+   "tool": "Segment",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Warehouse or storage destination files.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Semrush",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Project and position-tracking reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Sentry",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Issue lists and event data pulled from the API as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Snowflake",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "INFORMATION_SCHEMA.TABLES rows as CSV (sizes, row counts, dates).",
+   "local_signals": {}
+  },
+  {
+   "tool": "SurveyMonkey",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Survey responses as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Tableau",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Workbooks (.twbx) and their data extracts.",
+   "local_signals": {
+    "files": [
+     "*.twb",
+     "*.twbx",
+     "*.hyper",
+     "*.tds",
+     "*.tdsx"
+    ]
+   }
+  },
+  {
+   "tool": "Unity Analytics",
+   "category": "Analytics",
+   "categories": [
+    "Analytics"
+   ],
+   "source": "export then files",
+   "export": "Raw data export of events as JSON or CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "YouTube Analytics",
+   "category": "Analytics",
+   "categories": [
+    "Analytics",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Channel reports from YouTube Studio as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "AWS S3",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "files",
+   "export": "Sync the bucket to a local folder (`aws s3 sync`).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Azure AI Search",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Index definitions and document counts as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Cloudflare R2",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "files",
+   "export": "Sync the bucket locally with an S3-compatible client.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Databases (generic)",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "sql",
+   "export": "MySQL or PostgreSQL plain-SQL dumps; other engines as table CSVs.",
+   "local_signals": {
+    "files": [
+     "*.sql.gz",
+     "*.sql.bz2",
+     "*.sql.xz",
+     "*.sql.zst"
+    ],
+    "file_head": [
+     {
+      "files": "*.sql",
+      "contains": "-- MySQL dump"
+     },
+     {
+      "files": "*.sql",
+      "contains": "-- MariaDB dump"
+     }
+    ]
+   }
+  },
+  {
+   "tool": "DynamoDB",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Export to S3 (DynamoDB JSON), then sync it locally.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Firestore",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Managed export to Cloud Storage, or collections dumped as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Google Cloud Storage",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "files",
+   "export": "Copy the bucket locally (`gcloud storage cp -r`).",
+   "local_signals": {}
+  },
+  {
+   "tool": "In-house platform database (generic)",
+   "category": "Infra & databases",
+   "categories": [
+    "CRM",
+    "Infra & databases",
+    "Support"
+   ],
+   "source": "sql",
+   "export": "A plain SQL dump (MySQL or PostgreSQL).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Member portal",
+   "category": "Infra & databases",
+   "categories": [
+    "CRM",
+    "Infra & databases"
+   ],
+   "source": "sql",
+   "export": "A plain SQL dump of the portal's database.",
+   "local_signals": {}
+  },
+  {
+   "tool": "MongoDB",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "`mongoexport` to JSON per collection.",
+   "local_signals": {
+    "files": [
+     "*.bson"
+    ]
+   }
+  },
+  {
+   "tool": "MuleSoft",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "API specs and flow definitions from the project files.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Noloco",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Collections as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "OpenSearch",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Index stats and mappings as JSON, or a snapshot.",
+   "local_signals": {}
+  },
+  {
+   "tool": "PostgreSQL",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "sql",
+   "export": "`pg_dump` plain-SQL dump, gzipped is fine.",
+   "local_signals": {
+    "file_head": [
+     {
+      "files": "*.sql",
+      "contains": "PostgreSQL database dump"
+     },
+     {
+      "files": "*.dump",
+      "contains": "PGDMP"
+     },
+     {
+      "files": "*.backup",
+      "contains": "PGDMP"
+     }
+    ]
+   }
+  },
+  {
+   "tool": "Redis",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Key counts and an RDB snapshot listing, not raw values.",
+   "local_signals": {
+    "files": [
+     "dump.rdb",
+     "appendonly.aof"
+    ]
+   }
+  },
+  {
+   "tool": "SQL Server",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Tables as CSV (bcp or the export wizard); measure-data reads MySQL and PostgreSQL dumps only.",
+   "local_signals": {
+    "files": [
+     "*.mdf",
+     "*.ldf"
+    ]
+   }
+  },
+  {
+   "tool": "Supabase",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "sql",
+   "export": "`pg_dump` of the project database (plain SQL).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Warehouse / order management system (generic)",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases",
+    "Other"
+   ],
+   "source": "sql",
+   "export": "A plain SQL dump of the system's database, or table CSVs.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zilliz Cloud",
+   "category": "Infra & databases",
+   "categories": [
+    "Infra & databases"
+   ],
+   "source": "export then files",
+   "export": "Collection stats and schema as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Box",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The Box Drive folder or a full folder download.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Citrix ShareFile",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "Download the folders, or sync them locally.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Coda",
+   "category": "Document storage",
+   "categories": [
+    "Document storage",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Doc export (Markdown or HTML) and tables as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Confluence",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "export then files",
+   "export": "Space export as HTML or XML.",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "exportDescriptor.properties",
+      "entities.xml"
+     ]
+    ],
+    "zip_contains": [
+     [
+      "exportDescriptor.properties",
+      "entities.xml"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "DocHub",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "export then files",
+   "export": "Documents downloaded as PDF.",
+   "local_signals": {}
+  },
+  {
+   "tool": "DocuSign",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "export then files",
+   "export": "Completed envelopes downloaded as PDF, plus envelope reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Dropbox",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The synced Dropbox folder, files made available offline.",
+   "local_signals": {
+    "folders": [
+     ".dropbox.cache"
+    ]
+   }
+  },
+  {
+   "tool": "Google Drive",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The synced Drive folder, files made available offline (or Takeout).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Labstep",
+   "category": "Document storage",
+   "categories": [
+    "Document storage",
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Experiments and protocols exported as PDF or JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Legal drive",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The folder or synced drive holding the documents.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Local storage / PDF files",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "Point it at the folder.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Loom",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "export then files",
+   "export": "Video downloads plus transcripts.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Microsoft Excel",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The folder holding the workbooks.",
+   "local_signals": {
+    "files": [
+     "*.xlsx",
+     "*.xls",
+     "*.xlsm",
+     "*.xlsb"
+    ]
+   }
+  },
+  {
+   "tool": "Notion",
+   "category": "Document storage",
+   "categories": [
+    "Document storage",
+    "Project management"
+   ],
+   "source": "notion",
+   "export": "Workspace export as Markdown & CSV, or page JSON saved from the API.",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "re:.+ [0-9a-f]{32}\\.(md|csv|html)"
+     ]
+    ],
+    "zip_contains": [
+     [
+      "re:.+ [0-9a-f]{32}\\.(md|csv|html)"
+     ]
+    ],
+    "app_data": [
+     "Notion"
+    ]
+   }
+  },
+  {
+   "tool": "Research corpus",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The folder holding the papers, notes and datasets.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Wiki / documentation (generic)",
+   "category": "Document storage",
+   "categories": [
+    "Document storage"
+   ],
+   "source": "export then files",
+   "export": "Wiki pages exported as Markdown or HTML.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Azure DevOps",
+   "category": "Code management",
+   "categories": [
+    "Code management",
+    "Project management"
+   ],
+   "source": "tickets",
+   "export": "Work-item query results as CSV; measure the code itself with measure-code.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Bitbucket",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "tickets",
+   "export": "Issues and pull requests from the API; measure the code itself with measure-code.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Code repositories (generic, any git host)",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Full clones of every repo; measure them with measure-code.",
+   "local_signals": {
+    "folders": [
+     ".git"
+    ]
+   }
+  },
+  {
+   "tool": "Cursor",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Local chat and composer history from the app's storage.",
+   "local_signals": {
+    "app_data": [
+     "Cursor"
+    ]
+   }
+  },
+  {
+   "tool": "GitHub",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "tickets",
+   "export": "Issues and pull requests as JSON from the API; measure the code itself with measure-code.",
+   "local_signals": {}
+  },
+  {
+   "tool": "GitLab",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "tickets",
+   "export": "Issues exported as CSV; measure the code itself with measure-code.",
+   "local_signals": {}
+  },
+  {
+   "tool": "GitLab wiki",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Clone the wiki repository (it is Markdown in git).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Helix Swarm",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Review records from the API as JSON.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Jenkins",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Job configs and build history (the jobs folder).",
+   "local_signals": {
+    "folder_contains": [
+     [
+      "config.xml",
+      "jobs",
+      "plugins"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Perforce",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Depot history converted to git (git-p4), then measure-code.",
+   "local_signals": {
+    "files": [
+     ".p4config",
+     ".p4ignore"
+    ],
+    "folder_contains": [
+     [
+      "db.rev",
+      "db.counters"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Subversion (SVN)",
+   "category": "Code management",
+   "categories": [
+    "Code management"
+   ],
+   "source": "export then files",
+   "export": "Repository converted to git (git svn clone), then measure-code.",
+   "local_signals": {
+    "folders": [
+     ".svn"
+    ],
+    "folder_contains": [
+     [
+      "format",
+      "db",
+      "hooks",
+      "locks",
+      "conf"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "3D CAD files",
+   "category": "Design",
+   "categories": [
+    "Design",
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The folder or share holding the models; measure-art counts them.",
+   "local_signals": {
+    "files": [
+     "*.dwg",
+     "*.sldprt",
+     "*.sldasm",
+     "*.slddrw",
+     "*.f3d",
+     "*.3dm",
+     "*.ipt",
+     "*.iam",
+     "*.step",
+     "*.stp",
+     "*.iges",
+     "*.igs"
+    ]
+   }
+  },
+  {
+   "tool": "Adobe After Effects / Creative Cloud",
+   "category": "Design",
+   "categories": [
+    "Design"
+   ],
+   "source": "files",
+   "export": "The project folders; measure-art counts them.",
+   "local_signals": {
+    "files": [
+     "*.psd",
+     "*.psb",
+     "*.ai",
+     "*.indd",
+     "*.aep",
+     "*.prproj"
+    ]
+   }
+  },
+  {
+   "tool": "Blender",
+   "category": "Design",
+   "categories": [
+    "Design"
+   ],
+   "source": "files",
+   "export": "The folder holding the .blend files; measure-art counts them.",
+   "local_signals": {
+    "files": [
+     "*.blend"
+    ]
+   }
+  },
+  {
+   "tool": "Canva",
+   "category": "Design",
+   "categories": [
+    "Design"
+   ],
+   "source": "export then files",
+   "export": "Designs downloaded as PDF or PNG; measure-art counts them.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Centric PLM",
+   "category": "Design",
+   "categories": [
+    "Design",
+    "Other",
+    "Project management"
+   ],
+   "source": "export then files",
+   "export": "Product, material and style records as CSV or Excel.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Figma",
+   "category": "Design",
+   "categories": [
+    "Design"
+   ],
+   "source": "export then files",
+   "export": "Files saved as .fig, plus comments from the API; measure-art counts the files.",
+   "local_signals": {
+    "files": [
+     "*.fig"
+    ]
+   }
+  },
+  {
+   "tool": "Godot",
+   "category": "Design",
+   "categories": [
+    "Design",
+    "Code management"
+   ],
+   "source": "files",
+   "export": "The project folder; measure-art counts the assets and measure-code the scripts.",
+   "local_signals": {
+    "files": [
+     "project.godot"
+    ]
+   }
+  },
+  {
+   "tool": "Lucid",
+   "category": "Design",
+   "categories": [
+    "Design"
+   ],
+   "source": "export then files",
+   "export": "Documents exported as PDF or Visio, plus CSV of shape data.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Miro",
+   "category": "Design",
+   "categories": [
+    "Design"
+   ],
+   "source": "export then files",
+   "export": "Boards exported as PDF or image, and CSV where offered.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Production asset files",
+   "category": "Design",
+   "categories": [
+    "Design",
+    "Document storage"
+   ],
+   "source": "files",
+   "export": "The folder or NAS share; measure-art counts creative formats.",
+   "local_signals": {
+    "files": [
+     "*.ma",
+     "*.mb",
+     "*.max",
+     "*.c4d",
+     "*.hip",
+     "*.ztl",
+     "*.spp",
+     "*.sbs",
+     "*.fbx"
+    ]
+   }
+  },
+  {
+   "tool": "Unity",
+   "category": "Design",
+   "categories": [
+    "Design",
+    "Code management"
+   ],
+   "source": "files",
+   "export": "The project folder; measure-art counts the assets and measure-code the scripts.",
+   "local_signals": {
+    "files": [
+     "*.unitypackage"
+    ],
+    "folder_contains": [
+     [
+      "Assets",
+      "ProjectSettings"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "Unreal Engine",
+   "category": "Design",
+   "categories": [
+    "Design",
+    "Code management"
+   ],
+   "source": "files",
+   "export": "The project folder; measure-art counts the assets and measure-code the C++ and config.",
+   "local_signals": {
+    "files": [
+     "*.uproject"
+    ]
+   }
+  },
+  {
+   "tool": "Make",
+   "category": "Automation",
+   "categories": [
+    "Automation"
+   ],
+   "source": "export then files",
+   "export": "Scenario blueprints (JSON) and execution logs.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zapier",
+   "category": "Automation",
+   "categories": [
+    "Automation"
+   ],
+   "source": "export then files",
+   "export": "Zap definitions and task history as JSON or CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "123 Formbuilder",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Form submissions as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Fathom",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Meeting transcripts and summaries.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Fireflies",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Transcripts exported as text, JSON or DOCX.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Google Calendar",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Calendars exported as .ics (Takeout).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Hubstaff",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Time and activity reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Instagram",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Account data download (JSON).",
+   "local_signals": {}
+  },
+  {
+   "tool": "LinkedIn",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "'Get a copy of your data' archive (CSV).",
+   "local_signals": {}
+  },
+  {
+   "tool": "Linnworks",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Orders and stock levels as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Nooks",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Call logs and transcripts as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Otter",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Transcripts exported as text or DOCX.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Read AI",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Meeting transcripts and reports.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Session transcripts",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "files",
+   "export": "The folder holding the transcript files.",
+   "local_signals": {}
+  },
+  {
+   "tool": "ShipStation",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Orders and shipments as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "SkuVault",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Inventory and sales reports as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Twilio",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Message and call logs exported as CSV or through BulkExport.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Webflow",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "CMS collections and form submissions as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zadarma",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Call statistics as CSV.",
+   "local_signals": {}
+  },
+  {
+   "tool": "Zoom",
+   "category": "Other",
+   "categories": [
+    "Other"
+   ],
+   "source": "export then files",
+   "export": "Cloud recording transcripts (VTT) and meeting reports as CSV.",
+   "local_signals": {
+    "files": [
+     "double_click_to_convert_*.zoom",
+     "GMT????????-??????_Recording*"
+    ],
+    "app_data": [
+     "zoom.us",
+     "Zoom"
+    ]
+   }
+  }
+ ],
+ "local_signal_kinds": [
+  "files",
+  "folders",
+  "folder_contains",
+  "zip_contains",
+  "csv_header",
+  "file_head",
+  "app_data"
+ ]
+}

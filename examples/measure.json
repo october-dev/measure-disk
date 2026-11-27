@@ -1,0 +1,640 @@
+{
+  "schema": "october.measure/v1",
+  "kind": "disk",
+  "tool": "measure-disk",
+  "tool_version": "0.2.0",
+  "measured_at": "2026-11-27T19:14:13Z",
+  "label": "demo-laptop",
+  "tags": [],
+  "cutoff": "2025-01-01",
+  "machine": {
+    "os": "Darwin",
+    "include_system_data": false
+  },
+  "verdict": "some data",
+  "totals": {
+    "roots": 1,
+    "files_scanned": 21,
+    "bytes_scanned": 684,
+    "categorised_files": 19,
+    "categorised_bytes": 675,
+    "uncategorised_files": 2,
+    "uncategorised_bytes": 9,
+    "cloud_placeholders_not_read": 0,
+    "cloud_placeholder_bytes": 0,
+    "skipped_dirs": 2,
+    "unreadable_dirs": 0,
+    "truncated_at_max_files": false,
+    "seconds": 0.0
+  },
+  "volumes": [
+    {
+      "capacity_bytes": 500000000000,
+      "used_bytes": 250000000000
+    }
+  ],
+  "span": {
+    "first": "2019-01-01",
+    "last": "2026-11-27"
+  },
+  "by_year": {
+    "2019": 2,
+    "2026": 19
+  },
+  "categories": {
+    "archives": {
+      "label": "Archives",
+      "files": 1,
+      "bytes": 373,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".zip": 1
+      },
+      "what_buyers_use_it_for": "Compressed archives (contents not opened)",
+      "measure_next_with": null
+    },
+    "datasets": {
+      "label": "Datasets and exports",
+      "files": 6,
+      "bytes": 111,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 6
+      },
+      "by_size": {
+        "<1 MB": 6
+      },
+      "top_extensions": {
+        ".json": 4,
+        ".csv": 2
+      },
+      "what_buyers_use_it_for": "Structured records, exports and telemetry",
+      "measure_next_with": "measure-data"
+    },
+    "source_code": {
+      "label": "Source code",
+      "files": 3,
+      "bytes": 103,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 3
+      },
+      "by_size": {
+        "<1 MB": 3
+      },
+      "top_extensions": {
+        ".sql": 1,
+        ".ts": 1,
+        ".py": 1
+      },
+      "what_buyers_use_it_for": "Code and commit history for coding models",
+      "measure_next_with": "measure-code"
+    },
+    "documents": {
+      "label": "Documents",
+      "files": 3,
+      "bytes": 41,
+      "pre_cutoff_files": 1,
+      "by_year": {
+        "2019": 1,
+        "2026": 2
+      },
+      "by_size": {
+        "<1 MB": 3
+      },
+      "top_extensions": {
+        ".docx": 1,
+        ".pdf": 1,
+        ".txt": 1
+      },
+      "what_buyers_use_it_for": "Internal docs, specs, contracts and reports",
+      "measure_next_with": "measure-data"
+    },
+    "databases": {
+      "label": "Databases",
+      "files": 1,
+      "bytes": 15,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".sqlite": 1
+      },
+      "what_buyers_use_it_for": "Production or analytics databases and backups",
+      "measure_next_with": "measure-data"
+    },
+    "spreadsheets": {
+      "label": "Spreadsheets",
+      "files": 1,
+      "bytes": 8,
+      "pre_cutoff_files": 1,
+      "by_year": {
+        "2019": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".xlsx": 1
+      },
+      "what_buyers_use_it_for": "Business operations, finance and planning data",
+      "measure_next_with": "measure-data"
+    },
+    "email_archives": {
+      "label": "Email archives",
+      "files": 1,
+      "bytes": 8,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".mbox": 1
+      },
+      "what_buyers_use_it_for": "Email: how work was negotiated and decided",
+      "measure_next_with": "measure-data"
+    },
+    "3d_and_cad": {
+      "label": "3D and CAD",
+      "files": 1,
+      "bytes": 7,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".blend": 1
+      },
+      "what_buyers_use_it_for": "3D models, scenes and CAD",
+      "measure_next_with": "measure-art"
+    },
+    "game_assets": {
+      "label": "Game assets",
+      "files": 1,
+      "bytes": 5,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".unity": 1
+      },
+      "what_buyers_use_it_for": "Game engine scenes and assets",
+      "measure_next_with": "measure-art"
+    },
+    "design_and_art": {
+      "label": "Design files",
+      "files": 1,
+      "bytes": 4,
+      "pre_cutoff_files": 0,
+      "by_year": {
+        "2026": 1
+      },
+      "by_size": {
+        "<1 MB": 1
+      },
+      "top_extensions": {
+        ".psd": 1
+      },
+      "what_buyers_use_it_for": "Editable design files",
+      "measure_next_with": "measure-art"
+    }
+  },
+  "git": {
+    "repos": 2,
+    "bytes": 8540,
+    "with_remote": 1,
+    "without_remote": 1,
+    "reflog_entries": 4,
+    "last_activity_by_year": {
+      "2026": 2
+    },
+    "first_activity_by_year": {
+      "2019": 2
+    },
+    "bare_or_mirror": 0
+  },
+  "projects": {
+    "Unity game": 1,
+    "JavaScript / TypeScript": 1
+  },
+  "exports_found": {
+    "Google Takeout": 1,
+    "Slack workspace export": 1
+  },
+  "notion_like_export_folders": 0,
+  "local_mail": {},
+  "apps_and_sync": {},
+  "tools_detection": {
+    "status": "done",
+    "list": "measure-data docs/tools.json (vendored)",
+    "list_schema": "october.measure-data.tools/v2",
+    "tools_on_list": 226,
+    "tools_with_local_signals": 45,
+    "peeked_inside_files": true,
+    "app_data_checked": true,
+    "note": "evidence = number of matching files or folders; names and paths are never written"
+  },
+  "tools_detected": [
+    {
+      "tool": "Slack",
+      "category": "Messaging",
+      "evidence": 3,
+      "next_step": "measure-data \u2192 slack",
+      "source": "disk"
+    },
+    {
+      "tool": "Code repositories (generic, any git host)",
+      "category": "Code management",
+      "evidence": 2,
+      "next_step": "measure-code",
+      "source": "disk"
+    },
+    {
+      "tool": "Adobe After Effects / Creative Cloud",
+      "category": "Design",
+      "evidence": 1,
+      "next_step": "measure-art",
+      "source": "disk"
+    },
+    {
+      "tool": "Blender",
+      "category": "Design",
+      "evidence": 1,
+      "next_step": "measure-art",
+      "source": "disk"
+    },
+    {
+      "tool": "Email archives (generic mbox / eml)",
+      "category": "Emailing",
+      "evidence": 1,
+      "next_step": "measure-data \u2192 mbox",
+      "source": "disk"
+    },
+    {
+      "tool": "HubSpot",
+      "category": "CRM",
+      "evidence": 1,
+      "next_step": "export, then measure-data \u2192 files",
+      "source": "disk"
+    },
+    {
+      "tool": "Microsoft Excel",
+      "category": "Document storage",
+      "evidence": 1,
+      "next_step": "measure-data \u2192 files",
+      "source": "disk"
+    },
+    {
+      "tool": "Microsoft Teams",
+      "category": "Messaging",
+      "evidence": 1,
+      "next_step": "export, then measure-data \u2192 files",
+      "source": "disk"
+    },
+    {
+      "tool": "PostgreSQL",
+      "category": "Infra & databases",
+      "evidence": 1,
+      "next_step": "measure-data \u2192 sql",
+      "source": "disk"
+    },
+    {
+      "tool": "QuickBooks Desktop",
+      "category": "Finance",
+      "evidence": 1,
+      "next_step": "export, then measure-data \u2192 files",
+      "source": "disk"
+    },
+    {
+      "tool": "Unity",
+      "category": "Design",
+      "evidence": 1,
+      "next_step": "measure-art",
+      "source": "disk"
+    },
+    {
+      "tool": "Zoom",
+      "category": "Other",
+      "evidence": 1,
+      "next_step": "export, then measure-data \u2192 files",
+      "source": "disk"
+    }
+  ],
+  "tools_not_detected_by_category": {
+    "Messaging": [
+      "ChatGPT",
+      "Claude",
+      "Connecteam",
+      "Discord",
+      "Facebook Messenger",
+      "Gemini",
+      "Google Chat",
+      "Grok",
+      "HipChat",
+      "Humanity",
+      "Lark",
+      "OneSignal",
+      "Perplexity",
+      "Pumble",
+      "Skype",
+      "Telegram",
+      "WhatsApp",
+      "Ytel"
+    ],
+    "Emailing": [
+      "Attentive",
+      "Cordial",
+      "Customer.io",
+      "Gmail",
+      "Google Workspace",
+      "Klaviyo",
+      "Mailchimp",
+      "Mailmodo",
+      "Microsoft 365",
+      "Outlook / Exchange Online",
+      "Postscript",
+      "SendGrid",
+      "SiteGround Mail",
+      "Zoho Mail"
+    ],
+    "Project management": [
+      "Airtable",
+      "Asana",
+      "Avaza",
+      "Basecamp",
+      "ClickUp",
+      "FunctionFox",
+      "Jira",
+      "Kantata",
+      "Linear",
+      "Mantis",
+      "Monday.com",
+      "Procore",
+      "Redmine",
+      "Shortcut",
+      "Smartsheet",
+      "Teamwork",
+      "Ticketing and project management (generic, tool-agnostic)",
+      "Trello",
+      "Wrike"
+    ],
+    "Support": [
+      "Aircall",
+      "Freshchat",
+      "Freshdesk",
+      "Help Scout",
+      "Helpwise",
+      "In-house support platform",
+      "Intercom",
+      "JustCall",
+      "LeadDesk",
+      "Plain",
+      "ProductFruits",
+      "RingCentral",
+      "Ringover",
+      "Zendesk"
+    ],
+    "CRM": [
+      "Amazon",
+      "Ankorstore",
+      "Attio",
+      "BigCommerce",
+      "Breely",
+      "ClickFunnels",
+      "Close CRM",
+      "Copper",
+      "CRM (generic, any CRM)",
+      "DebtManager / CFT Pay",
+      "Deltek Vantagepoint",
+      "Dynamics 365",
+      "FieldRoutes",
+      "GoHighLevel",
+      "Gorgias",
+      "HousecallPro",
+      "iClosed",
+      "iON Pool Care",
+      "JobNimbus",
+      "LeadSquared",
+      "LeadTruffle",
+      "Luma",
+      "Pipedrive",
+      "Salesflare",
+      "Salesforce",
+      "ServiceTitan",
+      "Shopify",
+      "SMRT",
+      "Total Office Manager",
+      "Vitally",
+      "Wodify",
+      "Zoho (Desk, CRM, Cliq)"
+    ],
+    "Finance": [
+      "Agicap",
+      "AppFolio",
+      "Avalara",
+      "Bexio",
+      "Bill.com",
+      "Brex",
+      "Chase Business",
+      "DATEV",
+      "Epicor ERP",
+      "FreshBooks",
+      "Inkle",
+      "Kick",
+      "Klarna",
+      "Mercury",
+      "NetSuite",
+      "Odoo",
+      "PayPal",
+      "QuickBooks",
+      "Ramp",
+      "Sage 300 CRE",
+      "Sage Intacct",
+      "Square",
+      "Stripe",
+      "Tally",
+      "Unleashed",
+      "Xero",
+      "Zoho Books"
+    ],
+    "Analytics": [
+      "Amplitude",
+      "BigQuery",
+      "Datadog",
+      "Google Ads",
+      "Google Analytics",
+      "Grafana",
+      "Meta Ads",
+      "Metabase",
+      "Mixpanel",
+      "PostHog",
+      "Power BI",
+      "Segment",
+      "Semrush",
+      "Sentry",
+      "Snowflake",
+      "SurveyMonkey",
+      "Tableau",
+      "Unity Analytics",
+      "YouTube Analytics"
+    ],
+    "Infra & databases": [
+      "AWS S3",
+      "Azure AI Search",
+      "Cloudflare R2",
+      "Databases (generic)",
+      "DynamoDB",
+      "Firestore",
+      "Google Cloud Storage",
+      "In-house platform database (generic)",
+      "Member portal",
+      "MongoDB",
+      "MuleSoft",
+      "Noloco",
+      "OpenSearch",
+      "Redis",
+      "SQL Server",
+      "Supabase",
+      "Warehouse / order management system (generic)",
+      "Zilliz Cloud"
+    ],
+    "Document storage": [
+      "Box",
+      "Citrix ShareFile",
+      "Coda",
+      "Confluence",
+      "DocHub",
+      "DocuSign",
+      "Dropbox",
+      "Google Drive",
+      "Labstep",
+      "Legal drive",
+      "Local storage / PDF files",
+      "Loom",
+      "Notion",
+      "Research corpus",
+      "Wiki / documentation (generic)"
+    ],
+    "Code management": [
+      "Azure DevOps",
+      "Bitbucket",
+      "Cursor",
+      "GitHub",
+      "GitLab",
+      "GitLab wiki",
+      "Helix Swarm",
+      "Jenkins",
+      "Perforce",
+      "Subversion (SVN)"
+    ],
+    "Design": [
+      "3D CAD files",
+      "Canva",
+      "Centric PLM",
+      "Figma",
+      "Godot",
+      "Lucid",
+      "Miro",
+      "Production asset files",
+      "Unreal Engine"
+    ],
+    "Automation": [
+      "Make",
+      "Zapier"
+    ],
+    "Other": [
+      "123 Formbuilder",
+      "Fathom",
+      "Fireflies",
+      "Google Calendar",
+      "Hubstaff",
+      "Instagram",
+      "LinkedIn",
+      "Linnworks",
+      "Nooks",
+      "Otter",
+      "Read AI",
+      "Session transcripts",
+      "ShipStation",
+      "SkuVault",
+      "Twilio",
+      "Webflow",
+      "Zadarma"
+    ]
+  },
+  "tools_owner_reported": {
+    "status": "answered",
+    "tools": [
+      {
+        "tool": "HubSpot",
+        "category": "CRM",
+        "next_step": "export, then measure-data \u2192 files",
+        "source": "owner",
+        "also_detected": true
+      },
+      {
+        "tool": "Stripe",
+        "category": "Finance",
+        "next_step": "export, then measure-data \u2192 files",
+        "source": "owner",
+        "also_detected": false
+      },
+      {
+        "tool": "Google Analytics",
+        "category": "Analytics",
+        "next_step": "export, then measure-data \u2192 files",
+        "source": "owner",
+        "also_detected": false
+      }
+    ],
+    "unlisted_count": 1
+  },
+  "next_steps": [
+    {
+      "tool": "measure-code",
+      "why": "2 git repositories (1 only on this machine)"
+    },
+    {
+      "tool": "measure-data",
+      "why": "1 local mail files, 2 chat or account exports"
+    },
+    {
+      "tool": "measure-data",
+      "why": "11 documents, spreadsheets, databases and datasets"
+    },
+    {
+      "tool": "measure-art",
+      "why": "3 design, 3D, CAD and game files"
+    },
+    {
+      "tool": "tools",
+      "why": "12 tools detected on disk; follow each one's next step in Tools detected, then ask which other tools the company uses"
+    }
+  ],
+  "privacy": {
+    "names": "not emitted",
+    "paths": "not emitted",
+    "content": "never opened",
+    "remotes": "presence only, URLs not read into output"
+  }
+}
