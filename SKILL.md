@@ -5,7 +5,7 @@ description: Scan a laptop, PC or drive locally and write a data manifest - sour
 
 # measure-disk
 
-Finds every kind of sellable data **on this machine** and says what to do next. The script walks folders using file metadata only (extension, size, dates) and never opens a file's content. It makes no network calls.
+Finds every kind of sellable data **on this machine** and says what to do next. The script walks folders using file metadata only (extension, size, dates) and never opens a file's content. It makes no network calls. `<skill-dir>` below is the folder holding this SKILL.md.
 
 ## Steps
 

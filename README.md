@@ -1,6 +1,6 @@
 # measure-disk
 
-A Claude Code skill that scans a laptop, PC or drive **on your own machine** and writes a manifest of every kind of data on it that AI labs buy: source code and git history, documents, spreadsheets, email archives, chat exports, databases, datasets, design and 3D files, game projects, audio and video. It never writes a file name, a path or any content.
+An agent skill for Claude Code, Codex, Grok, Hermes and other coding agents that scans a laptop, PC or drive **on your own machine** and writes a manifest of every kind of data on it that AI labs buy: source code and git history, documents, spreadsheets, email archives, chat exports, databases, datasets, design and 3D files, game projects, audio and video. It never writes a file name, a path or any content.
 
 It is for teams that don't know what data they have. Run it on the founder's laptop, the old office PC or the backup drive in a drawer, and in a few minutes you get a list of what's there and what to measure next.
 
@@ -10,21 +10,32 @@ Part of the October measurement skills: [measure-code](https://github.com/octobe
 
 Requires Python 3.9+. No pip packages. Works on macOS, Windows and Linux.
 
-```bash
-git clone https://github.com/october-dev/measure-disk ~/.claude/skills/measure-disk
-```
+This is a plain agent skill: [`SKILL.md`](SKILL.md) holds the instructions and `scripts/` holds the tools, so any coding agent that can read files and run Python can use it.
+
+- **Claude Code**: clone it into your skills folder and it is picked up as the `measure-disk` skill:
+  ```bash
+  git clone https://github.com/october-dev/measure-disk ~/.claude/skills/measure-disk
+  ```
+- **Codex**: clone it into the Codex skills folder:
+  ```bash
+  git clone https://github.com/october-dev/measure-disk ~/.codex/skills/measure-disk
+  ```
+  Or clone it anywhere and point Codex at `SKILL.md`. When Codex works inside the repo, it reads `AGENTS.md`, which points to `SKILL.md`.
+- **Grok, Hermes and other agents**: clone it anywhere and tell the agent: *"Read `<path>/SKILL.md` and follow it."*
+
+The commands below use `$SKILL` for the folder you cloned into, for example `SKILL=~/.claude/skills/measure-disk`.
 
 ## Use
 
-In Claude Code:
+In your coding agent (Claude Code, Codex, Grok, Hermes ...):
 
 > Use measure-disk on this laptop and on /Volumes/OldBackup, label it founder-laptop
 
 Or run it directly. With no folders it scans your home folder:
 
 ```bash
-python3 ~/.claude/skills/measure-disk/scripts/measure_disk.py --out ./measure-out/disk --label founder-laptop
-python3 ~/.claude/skills/measure-disk/scripts/measure_disk.py /Volumes/OldBackup --out ./measure-out/backup --no-apps
+python3 $SKILL/scripts/measure_disk.py --out ./measure-out/disk --label founder-laptop
+python3 $SKILL/scripts/measure_disk.py /Volumes/OldBackup --out ./measure-out/backup --no-apps
 ```
 
 Want a quick look first? Add `--max-files 200000`.
