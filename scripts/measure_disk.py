@@ -29,7 +29,8 @@ What it never writes: file or folder names, paths, repository remotes, or any co
 It never reads documents, mail or database contents. Cloud-only placeholders are counted,
 never read, so nothing is downloaded.
 
-Python 3.9+ standard library only. No network calls. Read-only.
+Python 3.9+ standard library only. No network calls (the opt-in --vcs-cli runs the installed p4, svn or cm
+clients, which talk to their own servers). Read-only.
 """
 from __future__ import annotations
 
@@ -47,10 +48,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discover_tools  # noqa: E402
+import studio_signals  # noqa: E402
 import tool_signals  # noqa: E402
 
 TOOL = "measure-disk"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -235,6 +237,12 @@ def is_placeholder(st: os.stat_result) -> bool:
     return bool(flags & (0x00400000 | 0x00001000))
 
 
+def first_line(path: str) -> str:
+    """The header line of a CSV, read in memory to recognise string tables. Never stored."""
+    with open(path, "rb") as fh:
+        return fh.read(4096).split(b"\n", 1)[0].decode("utf-8-sig", "replace")
+
+
 def plural(n: int, word: str, many: str | None = None) -> str:
     return f"{n:,} {word if n == 1 else (many or word + 's')}"
 
@@ -251,8 +259,14 @@ def human(n: float) -> str:
 # Walk
 # --------------------------------------------------------------------------------------
 class Scan:
-    def __init__(self, cutoff: dt.date | None, max_files: int | None, detector=None):
+    def __init__(self, cutoff: dt.date | None, max_files: int | None, detector=None, cutoff_early: dt.date | None = None,
+                 peek: bool = True):
         self.detector = detector
+        self.studio = studio_signals.StudioCounter()
+        self.peek = peek
+        self.vcs_paths = {"perforce": [], "svn": [], "plastic": []}   # in memory only, for the opt-in --vcs-cli counts
+        self.early_ts = (dt.datetime(cutoff_early.year, cutoff_early.month, cutoff_early.day, tzinfo=dt.timezone.utc).timestamp()
+                         if cutoff_early else None)
         self.mail_files = None   # set to a list when --discover-tools runs; paths stay in memory only
         self.cutoff_ts = (dt.datetime(cutoff.year, cutoff.month, cutoff.day, tzinfo=dt.timezone.utc).timestamp()
                           if cutoff else None)
@@ -266,7 +280,7 @@ class Scan:
         self.unreadable_dirs = 0
         self.skipped_dirs = 0
         self.truncated = False
-        self.cat = defaultdict(lambda: {"files": 0, "bytes": 0, "pre_cutoff_files": 0, "by_year": Counter(),
+        self.cat = defaultdict(lambda: {"files": 0, "bytes": 0, "pre_cutoff_files": 0, "pre_chatgpt_files": 0, "by_year": Counter(),
                                         "by_size": Counter(), "ext": Counter()})
         self.years = Counter()
         self.first_ts = None
@@ -349,6 +363,8 @@ class Scan:
             c["by_year"][y] += 1
         if self.cutoff_ts and ts < self.cutoff_ts:
             c["pre_cutoff_files"] += 1
+        if self.early_ts and ts < self.early_ts:
+            c["pre_chatgpt_files"] += 1
 
     def walk(self, root: Path):
         stack = [root]
@@ -364,6 +380,11 @@ class Scan:
                 self.unreadable_dirs += 1
                 continue
             names = {e.name for e in entries}
+            self.studio.folder(d.name, names)
+            low_names = {n.lower() for n in names}
+            for tool, marks in (("svn", {".svn"}), ("plastic", {".plastic"}), ("perforce", {".p4config", "p4config.txt"})):
+                if low_names & marks and len(self.vcs_paths[tool]) < 50:
+                    self.vcs_paths[tool].append(d)
             det = self.detector
             if det:
                 det.folder(d.name, names)
@@ -418,6 +439,7 @@ class Scan:
                             self.projects["Unity game"] += 1
                         st = e.stat(follow_symlinks=False)
                         self.add_file(e.name, st)
+                        self.studio.file(e.name, (lambda pth=e.path: first_line(pth)) if self.peek and not is_placeholder(st) else None)
                         if det:
                             det.file(e.name, e.path, is_placeholder(st))
                         if self.mail_files is not None and low.endswith(MAIL_FILE_EXTS) and not is_placeholder(st):
@@ -547,6 +569,244 @@ HIGH_VALUE = ["source_code", "email_archives", "databases", "datasets", "design_
               "game_assets", "spreadsheets", "documents", "notebooks", "logs", "presentations"]
 
 
+# --------------------------------------------------------------------------------------
+# Studio assessment: labels, cutoffs, restriction flags, version history, category status, VCS counts
+# --------------------------------------------------------------------------------------
+LABEL_VALUES = ("verified", "estimated", "self_reported", "unknown", "not_applicable")
+CATEGORY_KEYS = ("source_control", "work_tracking", "design_knowledge", "builds_ci", "crash_reports", "profiling",
+                 "telemetry", "qa_playtest", "art_source", "engine_content", "audio", "narrative_localisation",
+                 "production_client", "communication", "player_support_community", "liveops_backend",
+                 "business_systems", "servers_storage")
+CATEGORY_STATUSES = ("inspected", "exists_inaccessible", "self_reported", "confirmed_not_used", "unknown")
+STATUS_RANK = {s_: i for i, s_ in enumerate(reversed(CATEGORY_STATUSES))}
+STATUS_LABEL = {"inspected": "verified", "exists_inaccessible": "unknown", "self_reported": "self_reported",
+                "confirmed_not_used": "self_reported", "unknown": "unknown"}
+FLAG_KEYS = ("client_owned", "platform_nda", "third_party_middleware", "player_personal_data", "staff_personal_data", "secrets")
+OWNERSHIP = ("own", "client_owned", "unclear")
+SYNC_APPS = ("Dropbox", "Google Drive", "OneDrive", "Box", "iCloud Drive")
+VCS_CLI = {  # tool: (command, how a line is counted, what the count means). Read-only history queries.
+    "perforce": (["p4", "changes", "-s", "submitted"], lambda ln: ln.startswith("Change "), "submitted_changes"),
+    "svn": (["svn", "log", "--quiet", "--non-interactive"], lambda ln: re.match(r"^r\d+ ", ln) is not None, "revisions"),
+    "plastic": (["cm", "find", "changeset", "--format={changesetid}", "--nototal"], lambda ln: ln.strip().isdigit(), "changesets"),
+}
+
+
+def lab(label: str, method: str | None = None, scope: str | None = None) -> dict:
+    out = {"label": label}
+    if method:
+        out["method"] = method
+    if scope:
+        out["scope"] = scope
+    return out
+
+
+def flag(value=None, label="unknown", method=None, count=None) -> dict:
+    out = {"value": value, "label": label}
+    if method:
+        out["method"] = method
+    if count is not None:
+        out["count"] = count
+    return out
+
+
+def parse_flags(items: list) -> dict:
+    """--flag NAME or --flag NAME=yes|no, self-reported by the owner."""
+    out = {}
+    for it in items or []:
+        name, _, val = it.partition("=")
+        name, v = name.strip().lower(), val.strip().lower()
+        if name not in FLAG_KEYS or v not in ("", "yes", "true", "no", "false"):
+            raise ValueError(f"--flag takes NAME or NAME=yes|no with NAME one of {', '.join(FLAG_KEYS)}")
+        out[name] = v in ("", "yes", "true")
+    return out
+
+
+def restrictions_block(studio: dict, ownership: str | None, flags: dict) -> dict:
+    """Restriction flags (recorded, not ruled on). Unknown unless found on disk or reported by the owner."""
+    f = {k: flag() for k in FLAG_KEYS}
+    if studio.get("secret_like_files"):
+        f["secrets"] = flag(True, "estimated", "credential-like file names (.env, keys, keystores, password vaults)",
+                            studio["secret_like_files"])
+    if studio.get("certification_docs"):
+        f["platform_nda"] = flag(True, "estimated", "platform certification documents by file name", studio["certification_docs"])
+    mw = sum(studio.get("audio_middleware", {}).values()) + studio.get("asset_store_packages", 0)
+    if mw:
+        f["third_party_middleware"] = flag(True, "estimated", "audio middleware projects and banks or Asset Store packages", mw)
+    for k, v in (flags or {}).items():
+        f[k] = flag(v, "self_reported")
+    own = ownership or "own"
+    if own == "client_owned":
+        f["client_owned"] = flag(True, "self_reported")
+    return {"ownership": own, "ownership_basis": "self_reported" if ownership else "default (the seller owns its data)",
+            "flags": f}
+
+
+def version_history_block(studio: dict, git_repos: int, apps: dict) -> dict:
+    v = studio.get("vcs", {})
+    def vcs(n, where):
+        return ({"status": "retained_not_exported", "label": "estimated", "method": f"{where} found; the history lives on the server"}
+                if n else {"status": "not_applicable", "label": "not_applicable", "method": "none found on this disk"})
+    sync = [a for a in SYNC_APPS if a in (apps or {})]
+    return {
+        "git": ({"status": "exported", "label": "verified", "method": "local repositories hold their full history"}
+                if git_repos else {"status": "not_applicable", "label": "not_applicable", "method": "none found on this disk"}),
+        "perforce": vcs(v.get("perforce_workspaces", 0), "Perforce workspace settings"),
+        "svn": vcs(v.get("svn_working_copies", 0), "SVN working copies"),
+        "plastic": vcs(v.get("plastic_workspaces", 0), "Plastic workspaces"),
+        "cloud_sync": ({"status": "retained_not_exported", "label": "estimated",
+                        "method": "sync services keep earlier file versions online; ask the owner how far back"}
+                       if sync else {"status": "unknown", "label": "unknown", "method": "no sync client checked or found"}),
+        "local_files": {"status": "not_retained", "label": "estimated",
+                        "method": "files on a disk hold their current version only, unless a backup tool keeps more"},
+    }
+
+
+def vcs_counts(scan: "Scan", requested: bool) -> dict:
+    """Opt-in (--vcs-cli): read-only history counts from the p4, svn and cm clients, if installed. Each client talks to
+    its own server with the user's existing login. Workspaces of one server would repeat the same history, so the
+    largest count per tool is reported, not a sum."""
+    if not requested:
+        return {"status": "not_requested"}
+    import shutil
+    import subprocess
+    out = {"status": "done"}
+    for tool, (cmd, counts_line, unit) in VCS_CLI.items():
+        paths = scan.vcs_paths[tool]
+        r = {"workspaces_found": len(paths), "queried": 0, "status": "not_found", unit: None, "label": "unknown"}
+        if paths and shutil.which(cmd[0]) is None:
+            r["status"] = "cli_missing"
+        elif paths:
+            best, failed = None, 0
+            env = {**os.environ, "P4CONFIG": os.environ.get("P4CONFIG", ".p4config"), "SVN_NONINTERACTIVE": "1"}
+            for pth in paths[:20]:
+                try:
+                    res = subprocess.run(cmd, cwd=str(pth), capture_output=True, timeout=120, env=env, stdin=subprocess.DEVNULL)
+                except (OSError, subprocess.TimeoutExpired):
+                    failed += 1
+                    continue
+                if res.returncode != 0:
+                    failed += 1
+                    continue
+                n = sum(1 for ln in res.stdout.decode("utf-8", "replace").splitlines() if counts_line(ln))
+                r["queried"] += 1
+                best = n if best is None else max(best, n)
+            if best is not None:
+                r.update(status="ok", label="verified", method=f"`{' '.join(cmd)}`, largest count across workspaces")
+                r[unit] = best
+            else:
+                r["status"] = "failed"
+        out[tool] = r
+    return out
+
+
+def parse_categories(items: list) -> dict:
+    out = {}
+    for it in items or []:
+        k, _, v = it.partition("=")
+        k, v = k.strip(), v.strip()
+        if k not in CATEGORY_KEYS or v not in CATEGORY_STATUSES:
+            raise ValueError(f"--category takes KEY=STATUS with KEY one of {', '.join(CATEGORY_KEYS)} and STATUS one of "
+                             f"{', '.join(CATEGORY_STATUSES)}")
+        out[k] = v
+    return out
+
+
+def best_status(a: str, b: str) -> str:
+    return a if STATUS_RANK[a] >= STATUS_RANK[b] else b
+
+
+def tool_category(doc: dict, tool: str) -> str | None:
+    m = (doc or {}).get("studio_category_map") or {}
+    t = next((x for x in (doc or {}).get("tools", []) if x["tool"] == tool), None)
+    if t is None:
+        return None
+    return (m.get("by_tool") or {}).get(tool) or (m.get("by_category") or {}).get(t["category"])
+
+
+def category_status(d: dict, tools_doc: dict | None) -> dict:
+    """Every studio data category with a status, from what this disk shows. Never drops a category."""
+    cs = {k: {"status": "unknown", "evidence": "not established", "label": "unknown"} for k in CATEGORY_KEYS}
+
+    def up(key, status, evidence):
+        if key in cs and STATUS_RANK[status] > STATUS_RANK[cs[key]["status"]]:
+            cs[key].update(status=status, evidence=evidence)
+
+    cats = d.get("categories") or {}
+    studio = d.get("studio") or {}
+    files = lambda *ks: sum((cats.get(k) or {}).get("files", 0) for k in ks)  # noqa: E731
+    found = studio_signals.categories_found(studio) if studio else {}
+    if (d.get("git") or {}).get("repos"):
+        found["source_control"] = found.get("source_control", 0) + d["git"]["repos"]
+    if files("documents"):
+        found["design_knowledge"] = files("documents")
+    if files("design_and_art", "3d_and_cad"):
+        found["art_source"] = files("design_and_art", "3d_and_cad")
+    if files("game_assets") or any(k in (d.get("projects") or {}) for k in ("Unity game", "Unreal game", "Godot game")):
+        found["engine_content"] = found.get("engine_content", 0) + files("game_assets")
+    if files("audio"):
+        found["audio"] = found.get("audio", 0) + files("audio")
+    if files("email_archives") or d.get("exports_found") or d.get("local_mail"):
+        found["communication"] = 1
+    for k in found:
+        up(k, "inspected", "files on this disk")
+    if (d.get("totals") or {}).get("files_scanned"):
+        up("servers_storage", "inspected", "this disk was scanned")
+    for t in d.get("tools_detected") or []:
+        k = tool_category(tools_doc, t["tool"])
+        if k:
+            up(k, "exists_inaccessible", "tool traces found; its data was not measured here")
+    for t in (d.get("tools_owner_reported") or {}).get("tools") or []:
+        k = tool_category(tools_doc, t["tool"])
+        if k:
+            up(k, "self_reported", "named by the owner")
+    for k, st in (d.get("category_status_answers") or {}).items():
+        up(k, st, {"exists_inaccessible": "exists, not accessible to this run", "self_reported": "reported by the owner",
+                   "confirmed_not_used": "owner confirmed it is not used"}.get(st, "owner answer"))
+    for v in cs.values():
+        v["label"] = STATUS_LABEL[v["status"]]
+    return cs
+
+
+def labels_block(d: dict) -> dict:
+    t = d["totals"]
+    scope = "the scanned roots, cloud placeholders excluded"
+    base = lab("estimated", "stopped early at --max-files; partial totals") if t["truncated_at_max_files"] else lab("verified", scope=scope)
+    dates = lab("estimated", "file modification times, which copies and syncs can reset")
+    out = {"totals.files_scanned": base, "totals.bytes_scanned": base, "totals.categorised_files": base,
+           "totals.cloud_placeholders_not_read": lab("verified", scope="files with no blocks on disk"),
+           "categories": base, "git.repos": base, "git.without_remote": base,
+           "git.bytes": lab("verified", scope="size of the .git folders"),
+           "git.first_activity_by_year": lab("estimated", "first reflog entry of each clone, not the first commit"),
+           "span": dates if (d.get("span") or {}).get("first") else lab("unknown"),
+           "cutoffs.pre_2025": dates if d.get("cutoff") else lab("unknown"),
+           "cutoffs.pre_chatgpt": dates if d.get("cutoff_early") else lab("unknown"),
+           "studio": lab("estimated", "file and folder names (and CSV header lines) matched against studio formats"),
+           "tools_detected": lab("verified", scope="traces of the tool on disk; the tool's own data was not measured"),
+           "local_mail": lab("verified", scope="message files in local mail stores") if d.get("local_mail") else lab("not_applicable")}
+    vc = d.get("vcs_cli") or {}
+    out["vcs_cli"] = lab("verified", "read-only client history queries") if vc.get("status") == "done" else lab("not_applicable", "not requested")
+    return out
+
+
+def cutoffs_block(d: dict) -> dict:
+    cats = d.get("categories") or {}
+    n = sum(c["files"] for c in cats.values())
+    def one(date, key):
+        if not date:
+            return {"date": None, "count": None, "share": None, "label": "unknown"}
+        k = sum(c.get(key) or 0 for c in cats.values())
+        return {"date": date, "count": k, "share": round(k / n, 3) if n else None, "label": "estimated" if n else "unknown",
+                "method": "categorised files last modified before the date"}
+    return {"pre_2025": one(d.get("cutoff"), "pre_cutoff_files"), "pre_chatgpt": one(d.get("cutoff_early"), "pre_chatgpt_files")}
+
+
+def studio_assessment(d: dict, tools_doc: dict | None) -> None:
+    """(Re)compute the derived studio blocks of a measure.json in place; record_tools.py calls this too."""
+    d["category_status"] = category_status(d, tools_doc)
+    d["labels"] = labels_block(d)
+    d["cutoffs"] = cutoffs_block(d)
+
+
 def tools_block(scan: Scan, app_data_checked: bool, discovery: dict | None = None) -> dict:
     det = scan.detector
     if det is None:
@@ -574,7 +834,8 @@ def tools_block(scan: Scan, app_data_checked: bool, discovery: dict | None = Non
 
 def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt.date | None,
           apps: dict, mail: dict, include_system: bool, app_data_checked: bool = False,
-          discovery: dict | None = None) -> dict:
+          discovery: dict | None = None, cutoff_early: dt.date | None = None, ownership: str | None = None,
+          flags: dict | None = None, vcs_cli: dict | None = None, answers: dict | None = None) -> dict:
     cats = {}
     for k in CATEGORIES:
         c = scan.cat.get(k)
@@ -583,6 +844,7 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
         cats[k] = {
             "label": LABELS[k], "files": c["files"], "bytes": c["bytes"],
             "pre_cutoff_files": c["pre_cutoff_files"] if cutoff else None,
+            "pre_chatgpt_files": c["pre_chatgpt_files"] if cutoff_early else None,
             "by_year": dict(sorted(c["by_year"].items())), "by_size": dict(c["by_size"]),
             "top_extensions": dict(c["ext"].most_common(8)),
             "what_buyers_use_it_for": CATEGORY_INFO[k][0], "measure_next_with": CATEGORY_INFO[k][1],
@@ -628,10 +890,12 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
     verdict = "worth a closer look" if (g["repos"] >= 3 or signal_kinds >= 3 or signal_bytes > (5 << 30)) else \
         "some data" if signal_kinds >= 1 else "little sellable data found"
 
-    return {
+    studio = scan.studio.result()
+    d = {
         "schema": SCHEMA, "kind": "disk", "tool": TOOL, "tool_version": VERSION,
         "measured_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "label": label, "tags": tags, "cutoff": cutoff.isoformat() if cutoff else None,
+        "cutoff_early": cutoff_early.isoformat() if cutoff_early else None,
         "machine": {"os": platform.system(), "include_system_data": include_system},
         "verdict": verdict,
         "totals": {
@@ -656,10 +920,17 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
         "apps_and_sync": apps,
         **tb,
         "tools_owner_reported": {"status": "not_asked", "tools": [], "unlisted_count": 0},
+        "studio": studio,
+        "vcs_cli": vcs_cli or {"status": "not_requested"},
+        "restrictions": restrictions_block(studio, ownership, flags or {}),
+        "version_history": version_history_block(studio, g["repos"], apps),
+        "category_status_answers": answers or {},
         "next_steps": steps,
         "privacy": {"names": "not emitted", "paths": "not emitted", "content": "never opened",
                     "remotes": "presence only, URLs not read into output"},
     }
+    studio_assessment(d, scan.detector.doc if scan.detector else tool_signals.load_tools())
+    return d
 
 
 def tools_report(d: dict) -> list:
@@ -715,6 +986,37 @@ def owner_report(d: dict) -> list:
     return L
 
 
+def studio_report(d: dict) -> list:
+    st = d.get("studio")
+    if not st:
+        return ["- Not measured (older measure.json)"]
+    b, c, pr, am, lo, v = st["build_ci"], st["crash_dumps"], st["profiling"], st["audio_middleware"], st["localisation"], st["vcs"]
+    L = ["| what | count |", "|---|---|",
+         f"| build logs / CI configs / Jenkins homes / Horde or UGS traces | {b['build_logs']:,} / {b['ci_configs']:,} /"
+         f" {b['jenkins_homes']:,} / {b['horde_ugs']:,} |",
+         f"| crash dumps / crash reports / crash exports | {c['dumps']:,} / {c['crash_reports']:,} / {c['crash_exports']:,} |",
+         f"| profiling captures | {pr['captures']:,}" + (" (" + ", ".join(f"{k} {n:,}" for k, n in pr["by_format"].items()) + ")"
+                                                      if pr["by_format"] else "") + " |",
+         f"| QA and certification documents (by file name) | {st['qa_cert_docs']:,} |",
+         f"| Wwise projects / FMOD projects / sound banks | {am['wwise_projects']:,} / {am['fmod_projects']:,} / {am['sound_banks']:,} |",
+         f"| localisation files | {lo['files']:,}" + (" (" + ", ".join(f"{k} {n:,}" for k, n in lo["by_format"].items())
+                                                    + f"; string tables by header {lo['string_tables_by_header']:,})" if lo["files"] else "") + " |",
+         "| engine content | " + ", ".join(f"{k} {n:,}" for k, n in st["engine_content"].items()) + " |",
+         f"| Perforce workspaces / SVN working copies / Plastic workspaces | {v['perforce_workspaces']:,} /"
+         f" {v['svn_working_copies']:,} / {v['plastic_workspaces']:,} |"]
+    vc = d.get("vcs_cli") or {}
+    if vc.get("status") == "done":
+        for tool in ("perforce", "svn", "plastic"):
+            r = vc.get(tool) or {}
+            if r.get("workspaces_found"):
+                unit = VCS_CLI[tool][2]
+                L.append(f"| {tool} history ({unit.replace('_', ' ')}) | " + (f"{r[unit]:,}" if r.get(unit) is not None
+                                                                              else r["status"].replace("_", " ")) + " |")
+    else:
+        L += ["", "Version-control history counts were not requested (opt-in: --vcs-cli)."]
+    return L
+
+
 def report(d: dict) -> str:
     t = d["totals"]
     L = [f"# Data manifest: {d['label']}", "",
@@ -745,7 +1047,9 @@ def report(d: dict) -> str:
               " AI-generated content):", ""]
         for k, c in d["categories"].items():
             if c["files"]:
-                L.append(f"- {c['label']}: {c['pre_cutoff_files'] / c['files']:.0%}")
+                early = (f"; before {d['cutoff_early']} (pre-ChatGPT): {c['pre_chatgpt_files'] / c['files']:.0%}"
+                         if d.get("cutoff_early") and c.get("pre_chatgpt_files") is not None else "")
+                L.append(f"- {c['label']}: {c['pre_cutoff_files'] / c['files']:.0%}{early}")
     L += ["", "## 3. Code and projects", ""]
     g = d["git"]
     if g["repos"]:
@@ -777,6 +1081,26 @@ def report(d: dict) -> str:
     L += [f"- {y}: {n:,}" for y, n in d["by_year"].items()] or ["- none"]
     L += ["", "## 8. Next steps", ""]
     L += [f"{i}. **{s['tool']}**: {s['why']}" for i, s in enumerate(d["next_steps"], 1)] or ["Nothing to do."]
+    L += ["", "## 9. Studio data", ""]
+    L += studio_report(d)
+    L += ["", "## 10. Category status", "", "Every studio data category, with a status. None is dropped.", "",
+          "| category | status | evidence | label |", "|---|---|---|---|"]
+    L += [f"| {k.replace('_', ' ')} | {v['status'].replace('_', ' ')} | {v['evidence']} | {v['label']} |"
+          for k, v in (d.get("category_status") or {}).items()]
+    L += ["", "## 11. Restrictions and version history", ""]
+    rs = d.get("restrictions") or {}
+    if rs:
+        L.append(f"Recorded, not ruled on. Ownership: {rs['ownership'].replace('_', ' ')}; basis: {rs['ownership_basis']}.")
+        L += ["", "| flag | value | label | evidence |", "|---|---|---|---|"]
+        for k, v in rs["flags"].items():
+            val = "unknown" if v["value"] is None else ("yes" if v["value"] else "no")
+            L.append(f"| {k.replace('_', ' ')} | {val} | {v['label']} | {plural(v['count'], 'file') if v.get('count') else '-'} |")
+    vh = d.get("version_history") or {}
+    if vh:
+        L += ["", "| store | version history | label |", "|---|---|---|"]
+        L += [f"| {k.replace('_', ' ')} | {v['status'].replace('_', ' ')} | {v['label']} |" for k, v in vh.items()]
+    L += ["", "Every number in `measure.json` carries a label (`labels`, `cutoffs`): verified, estimated (with a method),"
+          " self-reported, unknown (null, never 0) or not applicable."]
     L += ["", "Send `measure.json` and this report to whoever is valuing the data. They hold counts only.", ""]
     return "\n".join(L)
 
@@ -788,6 +1112,16 @@ def main(argv=None) -> int:
     ap.add_argument("--label", default=None, help="name for this machine or collection, e.g. founder-laptop")
     ap.add_argument("--tag", action="append", default=[], help="K:V tag, repeatable")
     ap.add_argument("--cutoff", default="2025-01-01", help="report share of files older than this (YYYY-MM-DD)")
+    ap.add_argument("--cutoff-early", default="2022-11-30",
+                    help="second, earlier cutoff for the pre-ChatGPT share (default 2022-11-30)")
+    ap.add_argument("--ownership", choices=OWNERSHIP, help="who owns the data on this disk (default: own)")
+    ap.add_argument("--flag", action="append", default=[],
+                    help="self-reported restriction flag, repeatable: " + ", ".join(FLAG_KEYS) + " (NAME or NAME=no)")
+    ap.add_argument("--category", action="append", default=[],
+                    help="owner answer for a studio category, KEY=STATUS (repeatable); record_tools.py takes it later too")
+    ap.add_argument("--vcs-cli", action="store_true",
+                    help="opt-in: count Perforce, SVN and Plastic history with the installed p4 / svn / cm clients (read-only;"
+                         " the clients contact their own servers with the user's existing login)")
     ap.add_argument("--include-system-data", action="store_true",
                     help="also walk Library / AppData (slow; app caches are mostly noise)")
     ap.add_argument("--no-apps", action="store_true",
@@ -811,6 +1145,12 @@ def main(argv=None) -> int:
                          " works with --no-apps, e.g. a copied user profile)")
     a = ap.parse_args(argv)
 
+    try:
+        flags = parse_flags(a.flag)
+        answers = parse_categories(a.category)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 2
     discovery = None
     if a.discover_declined and a.discover_tools:
         print("pass either --discover-tools or --discover-declined", file=sys.stderr)
@@ -840,6 +1180,7 @@ def main(argv=None) -> int:
     out = Path(a.out).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     cutoff = dt.date.fromisoformat(a.cutoff) if a.cutoff else None
+    cutoff_early = dt.date.fromisoformat(a.cutoff_early) if a.cutoff_early else None
     if a.include_system_data:
         HOME_ONLY_SKIPS.clear()
     label = a.label or f"{platform.system().lower()}-disk"
@@ -851,7 +1192,7 @@ def main(argv=None) -> int:
             print("tool list docs/tools.json not found; skipping tool detection", file=sys.stderr)
         else:
             detector = tool_signals.ToolDetector(doc, peek=not a.no_peek)
-    scan = Scan(cutoff, a.max_files, detector)
+    scan = Scan(cutoff, a.max_files, detector, cutoff_early, peek=not a.no_peek)
     if discovery and discovery["status"] == "consented" and detector:
         scan.mail_files = []
     for r in roots:
@@ -880,7 +1221,9 @@ def main(argv=None) -> int:
             any(st["mail"]["mail files on the scanned roots"][k] for k in ("mbox_read", "eml_read"))
         status = ("partly_not_permitted" if found_any else "not_permitted") if res["not_permitted"] else "done"
         discovery = {"status": status, "detail": st, "result": res}
-    d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data, app_data_checked, discovery)
+    vc = vcs_counts(scan, a.vcs_cli)
+    d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data, app_data_checked, discovery,
+              cutoff_early, a.ownership, flags, vc, answers)
     (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(report(d))
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)

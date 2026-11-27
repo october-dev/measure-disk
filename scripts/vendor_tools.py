@@ -5,7 +5,8 @@ Usage:
   vendor_tools.py <path-to-measure-data>
 
 Copies measure-data/docs/tools.json to docs/tools.json byte for byte, writes its SHA-256 to
-docs/tools.json.sha256 and updates the counts in docs/TOOLS.md. Commit all three together.
+docs/tools.json.sha256 and updates the counts in docs/TOOLS.md. It also copies measure-data's
+scripts/studio_signals.py (the studio file detectors) to scripts/studio_signals.py. Commit them together.
 tests/selftest.sh fails if docs/tools.json and the checked-in hash disagree.
 """
 from __future__ import annotations
@@ -30,6 +31,9 @@ def main(argv=None) -> int:
     (HERE / "docs" / "tools.json").write_bytes(raw)
     digest = hashlib.sha256(raw).hexdigest()
     (HERE / "docs" / "tools.json.sha256").write_text(digest + "  tools.json\n")
+    sig = Path(argv[0]).expanduser() / "scripts" / "studio_signals.py"
+    if sig.exists():
+        (HERE / "scripts" / "studio_signals.py").write_bytes(sig.read_bytes())
     md = HERE / "docs" / "TOOLS.md"
     n, ns = len(doc["tools"]), sum(1 for t in doc["tools"] if t.get("local_signals"))
     text = md.read_text(encoding="utf-8")

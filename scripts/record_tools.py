@@ -31,6 +31,8 @@ def main(argv=None) -> int:
     g.add_argument("--none", action="store_true", help="the owner uses none of the listed tools")
     g.add_argument("--declined", action="store_true", help="the owner chose not to answer")
     ap.add_argument("--unlisted", type=int, default=0, help="how many other tools were named that are not on the list")
+    ap.add_argument("--category", action="append", default=[],
+                    help="owner answer for a studio category, KEY=STATUS (repeatable), e.g. profiling=confirmed_not_used")
     a = ap.parse_args(argv)
 
     out = Path(a.out).expanduser()
@@ -44,9 +46,21 @@ def main(argv=None) -> int:
     if (a.none or a.declined) and a.tools:
         print("pass tool names or --none / --declined, not both", file=sys.stderr)
         return 2
-    if not (a.tools or a.none or a.declined):
-        print("nothing to record: pass tool names, --none or --declined", file=sys.stderr)
+    try:
+        answers = measure_disk.parse_categories(a.category)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
         return 2
+    if not (a.tools or a.none or a.declined or answers):
+        print("nothing to record: pass tool names, --none, --declined or --category", file=sys.stderr)
+        return 2
+    if answers and not (a.tools or a.none or a.declined):
+        d.setdefault("category_status_answers", {}).update(answers)
+        measure_disk.studio_assessment(d, doc)
+        mj.write_text(json.dumps(d, indent=2) + "\n")
+        (out / "report.md").write_text(measure_disk.report(d))
+        print(f"recorded {len(answers)} category answer(s)", file=sys.stderr)
+        return 0
     unknown = [n for n in a.tools if n.strip().lower() not in by_low]
     if unknown:
         for n in unknown:
@@ -67,6 +81,8 @@ def main(argv=None) -> int:
     status = "declined" if a.declined else "answered"
     d["tools_owner_reported"] = {"status": status, "tools": tools if status == "answered" else [],
                                  "unlisted_count": max(a.unlisted, 0) if status == "answered" else 0}
+    d.setdefault("category_status_answers", {}).update(answers)
+    measure_disk.studio_assessment(d, doc)
     mj.write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(measure_disk.report(d))
     print(f"recorded {status}: {len(d['tools_owner_reported']['tools'])} listed tool(s)", file=sys.stderr)

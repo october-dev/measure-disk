@@ -2,11 +2,12 @@
   "schema": "october.measure/v1",
   "kind": "disk",
   "tool": "measure-disk",
-  "tool_version": "0.3.0",
+  "tool_version": "0.4.0",
   "measured_at": "2026-11-27T19:20:59Z",
   "label": "darwin-disk",
   "tags": [],
   "cutoff": "2025-01-01",
+  "cutoff_early": "2022-11-30",
   "machine": {
     "os": "Darwin",
     "include_system_data": false
@@ -47,6 +48,7 @@
       "files": 1,
       "bytes": 373,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 1
       },
@@ -64,6 +66,7 @@
       "files": 1,
       "bytes": 193,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 1
       },
@@ -81,6 +84,7 @@
       "files": 6,
       "bytes": 111,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 6
       },
@@ -99,6 +103,7 @@
       "files": 3,
       "bytes": 103,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 3
       },
@@ -118,6 +123,7 @@
       "files": 3,
       "bytes": 41,
       "pre_cutoff_files": 1,
+      "pre_chatgpt_files": 1,
       "by_year": {
         "2019": 1,
         "2026": 2
@@ -138,6 +144,7 @@
       "files": 1,
       "bytes": 15,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 1
       },
@@ -155,6 +162,7 @@
       "files": 1,
       "bytes": 8,
       "pre_cutoff_files": 1,
+      "pre_chatgpt_files": 1,
       "by_year": {
         "2019": 1
       },
@@ -172,6 +180,7 @@
       "files": 1,
       "bytes": 7,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 1
       },
@@ -189,6 +198,7 @@
       "files": 1,
       "bytes": 5,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 1
       },
@@ -206,6 +216,7 @@
       "files": 1,
       "bytes": 4,
       "pre_cutoff_files": 0,
+      "pre_chatgpt_files": 0,
       "by_year": {
         "2026": 1
       },
@@ -247,9 +258,9 @@
   "tools_detection": {
     "status": "done",
     "list": "measure-data docs/tools.json (vendored)",
-    "list_schema": "october.measure-data.tools/v3",
-    "tools_on_list": 226,
-    "tools_with_local_signals": 45,
+    "list_schema": "october.measure-data.tools/v4",
+    "tools_on_list": 249,
+    "tools_with_local_signals": 51,
     "peeked_inside_files": true,
     "app_data_checked": false,
     "note": "disk: evidence = matching files or folders; browser: visits; mail: emails. Names, paths, URLs and addresses are never written"
@@ -453,6 +464,7 @@
       "Shortcut",
       "Smartsheet",
       "Teamwork",
+      "TestRail",
       "Ticketing and project management (generic, tool-agnostic)",
       "Trello",
       "Wrike"
@@ -536,11 +548,18 @@
       "Zoho Books"
     ],
     "Analytics": [
+      "AdMob",
       "Amplitude",
+      "App Store Connect",
+      "AppLovin",
+      "Backtrace",
       "BigQuery",
+      "BugSplat",
       "Datadog",
+      "GameAnalytics",
       "Google Ads",
       "Google Analytics",
+      "Google Play Console",
       "Grafana",
       "Meta Ads",
       "Metabase",
@@ -550,25 +569,32 @@
       "Semrush",
       "Sentry",
       "Snowflake",
+      "Steam (Steamworks)",
       "SurveyMonkey",
       "Tableau",
+      "Unity Ads",
       "Unity Analytics",
       "YouTube Analytics"
     ],
     "Infra & databases": [
       "AWS S3",
       "Azure AI Search",
+      "Cloudflare D1",
       "Cloudflare R2",
+      "Cloudflare Workers",
       "Databases (generic)",
       "DynamoDB",
+      "Firebase",
       "Firestore",
       "Google Cloud Storage",
       "In-house platform database (generic)",
       "Member portal",
       "MongoDB",
       "MuleSoft",
+      "Nakama",
       "Noloco",
       "OpenSearch",
+      "PlayFab",
       "Redis",
       "SQL Server",
       "Supabase",
@@ -580,6 +606,7 @@
       "Citrix ShareFile",
       "Coda",
       "Confluence",
+      "Crowdin",
       "DocHub",
       "DocuSign",
       "Dropbox",
@@ -587,6 +614,7 @@
       "Labstep",
       "Legal drive",
       "Local storage / PDF files",
+      "Lokalise",
       "Loom",
       "Notion",
       "Research corpus",
@@ -601,18 +629,24 @@
       "Helix Swarm",
       "Jenkins",
       "Perforce",
-      "Subversion (SVN)"
+      "Plastic SCM / Unity Version Control",
+      "Subversion (SVN)",
+      "TeamCity",
+      "Unreal Horde / UnrealGameSync"
     ],
     "Design": [
       "3D CAD files",
+      "articy:draft",
       "Canva",
       "Centric PLM",
       "Figma",
+      "FMOD",
       "Godot",
       "Lucid",
       "Miro",
       "Production asset files",
-      "Unreal Engine"
+      "Unreal Engine",
+      "Wwise"
     ],
     "Automation": [
       "Make",
@@ -687,6 +721,119 @@
     ],
     "unlisted_count": 1
   },
+  "studio": {
+    "build_ci": {
+      "build_logs": 0,
+      "ci_configs": 0,
+      "jenkins_homes": 0,
+      "horde_ugs": 0
+    },
+    "crash_dumps": {
+      "dumps": 0,
+      "crash_reports": 0,
+      "crash_exports": 0
+    },
+    "profiling": {
+      "captures": 0,
+      "by_format": {}
+    },
+    "qa_cert_docs": 0,
+    "certification_docs": 0,
+    "audio_middleware": {
+      "wwise_projects": 0,
+      "fmod_projects": 0,
+      "sound_banks": 0
+    },
+    "localisation": {
+      "files": 0,
+      "by_format": {},
+      "string_tables_by_header": 0
+    },
+    "engine_content": {
+      ".uasset": 0,
+      ".umap": 0,
+      ".unity": 1,
+      ".prefab": 0,
+      ".tscn": 0
+    },
+    "vcs": {
+      "perforce_workspaces": 0,
+      "svn_working_copies": 0,
+      "plastic_workspaces": 0,
+      "git_repos": 2
+    },
+    "secret_like_files": 0,
+    "asset_store_packages": 0
+  },
+  "vcs_cli": {
+    "status": "not_requested"
+  },
+  "restrictions": {
+    "ownership": "own",
+    "ownership_basis": "default (the seller owns its data)",
+    "flags": {
+      "client_owned": {
+        "value": null,
+        "label": "unknown"
+      },
+      "platform_nda": {
+        "value": null,
+        "label": "unknown"
+      },
+      "third_party_middleware": {
+        "value": null,
+        "label": "unknown"
+      },
+      "player_personal_data": {
+        "value": null,
+        "label": "unknown"
+      },
+      "staff_personal_data": {
+        "value": null,
+        "label": "unknown"
+      },
+      "secrets": {
+        "value": null,
+        "label": "unknown"
+      }
+    }
+  },
+  "version_history": {
+    "git": {
+      "status": "exported",
+      "label": "verified",
+      "method": "local repositories hold their full history"
+    },
+    "perforce": {
+      "status": "not_applicable",
+      "label": "not_applicable",
+      "method": "none found on this disk"
+    },
+    "svn": {
+      "status": "not_applicable",
+      "label": "not_applicable",
+      "method": "none found on this disk"
+    },
+    "plastic": {
+      "status": "not_applicable",
+      "label": "not_applicable",
+      "method": "none found on this disk"
+    },
+    "cloud_sync": {
+      "status": "unknown",
+      "label": "unknown",
+      "method": "no sync client checked or found"
+    },
+    "local_files": {
+      "status": "not_retained",
+      "label": "estimated",
+      "method": "files on a disk hold their current version only, unless a backup tool keeps more"
+    }
+  },
+  "category_status_answers": {
+    "telemetry": "self_reported",
+    "player_support_community": "confirmed_not_used"
+  },
   "next_steps": [
     {
       "tool": "measure-code",
@@ -714,5 +861,178 @@
     "paths": "not emitted",
     "content": "never opened",
     "remotes": "presence only, URLs not read into output"
+  },
+  "category_status": {
+    "source_control": {
+      "status": "inspected",
+      "evidence": "files on this disk",
+      "label": "verified"
+    },
+    "work_tracking": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "design_knowledge": {
+      "status": "inspected",
+      "evidence": "files on this disk",
+      "label": "verified"
+    },
+    "builds_ci": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "crash_reports": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "profiling": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "telemetry": {
+      "status": "exists_inaccessible",
+      "evidence": "tool traces found; its data was not measured here",
+      "label": "unknown"
+    },
+    "qa_playtest": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "art_source": {
+      "status": "inspected",
+      "evidence": "files on this disk",
+      "label": "verified"
+    },
+    "engine_content": {
+      "status": "inspected",
+      "evidence": "files on this disk",
+      "label": "verified"
+    },
+    "audio": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "narrative_localisation": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "production_client": {
+      "status": "unknown",
+      "evidence": "not established",
+      "label": "unknown"
+    },
+    "communication": {
+      "status": "inspected",
+      "evidence": "files on this disk",
+      "label": "verified"
+    },
+    "player_support_community": {
+      "status": "confirmed_not_used",
+      "evidence": "owner confirmed it is not used",
+      "label": "self_reported"
+    },
+    "liveops_backend": {
+      "status": "exists_inaccessible",
+      "evidence": "tool traces found; its data was not measured here",
+      "label": "unknown"
+    },
+    "business_systems": {
+      "status": "exists_inaccessible",
+      "evidence": "tool traces found; its data was not measured here",
+      "label": "unknown"
+    },
+    "servers_storage": {
+      "status": "inspected",
+      "evidence": "this disk was scanned",
+      "label": "verified"
+    }
+  },
+  "labels": {
+    "totals.files_scanned": {
+      "label": "verified",
+      "scope": "the scanned roots, cloud placeholders excluded"
+    },
+    "totals.bytes_scanned": {
+      "label": "verified",
+      "scope": "the scanned roots, cloud placeholders excluded"
+    },
+    "totals.categorised_files": {
+      "label": "verified",
+      "scope": "the scanned roots, cloud placeholders excluded"
+    },
+    "totals.cloud_placeholders_not_read": {
+      "label": "verified",
+      "scope": "files with no blocks on disk"
+    },
+    "categories": {
+      "label": "verified",
+      "scope": "the scanned roots, cloud placeholders excluded"
+    },
+    "git.repos": {
+      "label": "verified",
+      "scope": "the scanned roots, cloud placeholders excluded"
+    },
+    "git.without_remote": {
+      "label": "verified",
+      "scope": "the scanned roots, cloud placeholders excluded"
+    },
+    "git.bytes": {
+      "label": "verified",
+      "scope": "size of the .git folders"
+    },
+    "git.first_activity_by_year": {
+      "label": "estimated",
+      "method": "first reflog entry of each clone, not the first commit"
+    },
+    "span": {
+      "label": "estimated",
+      "method": "file modification times, which copies and syncs can reset"
+    },
+    "cutoffs.pre_2025": {
+      "label": "estimated",
+      "method": "file modification times, which copies and syncs can reset"
+    },
+    "cutoffs.pre_chatgpt": {
+      "label": "estimated",
+      "method": "file modification times, which copies and syncs can reset"
+    },
+    "studio": {
+      "label": "estimated",
+      "method": "file and folder names (and CSV header lines) matched against studio formats"
+    },
+    "tools_detected": {
+      "label": "verified",
+      "scope": "traces of the tool on disk; the tool's own data was not measured"
+    },
+    "local_mail": {
+      "label": "not_applicable"
+    },
+    "vcs_cli": {
+      "label": "not_applicable",
+      "method": "not requested"
+    }
+  },
+  "cutoffs": {
+    "pre_2025": {
+      "date": "2025-01-01",
+      "count": 2,
+      "share": 0.105,
+      "label": "estimated",
+      "method": "categorised files last modified before the date"
+    },
+    "pre_chatgpt": {
+      "date": "2022-11-30",
+      "count": 2,
+      "share": 0.105,
+      "label": "estimated",
+      "method": "categorised files last modified before the date"
+    }
   }
 }

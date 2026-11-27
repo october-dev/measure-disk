@@ -1,6 +1,6 @@
 # Data manifest: darwin-disk
 
-Measured 2026-11-27 with measure-disk 0.3.0. Counts only: no file names, paths or content.
+Measured 2026-11-27 with measure-disk 0.4.0. Counts only: no file names, paths or content.
 
 ## 1. Headline
 
@@ -27,16 +27,16 @@ Measured 2026-11-27 with measure-disk 0.3.0. Counts only: no file names, paths o
 
 Files last modified before 2025-01-01 (older data is usually worth more, because it predates AI-generated content):
 
-- Archives: 0%
-- Email archives: 0%
-- Datasets and exports: 0%
-- Source code: 0%
-- Documents: 33%
-- Databases: 0%
-- Spreadsheets: 100%
-- 3D and CAD: 0%
-- Game assets: 0%
-- Design files: 0%
+- Archives: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Email archives: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Datasets and exports: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Source code: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Documents: 33%; before 2022-11-30 (pre-ChatGPT): 33%
+- Databases: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Spreadsheets: 100%; before 2022-11-30 (pre-ChatGPT): 100%
+- 3D and CAD: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Game assets: 0%; before 2022-11-30 (pre-ChatGPT): 0%
+- Design files: 0%; before 2022-11-30 (pre-ChatGPT): 0%
 
 ## 3. Code and projects
 
@@ -51,7 +51,7 @@ Files last modified before 2025-01-01 (older data is usually worth more, because
 
 ## 5. Tools detected
 
-Matched against the 226 tools buyers ask about (45 of them leave traces on disk). Counts only: no names, paths, URLs or addresses.
+Matched against the 249 tools buyers ask about (51 of them leave traces on disk). Counts only: no names, paths, URLs or addresses.
 
 | tool | category | found via | evidence | years | next step |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Matched against the 226 tools buyers ask about (45 of them leave traces on disk)
 
 Browser history and mail headers were checked; some stores were not permitted (macOS Full Disk Access) and were skipped.
 
-Not detected (cloud-only tools leave no trace on disk, so ask the owner): Messaging 19, Emailing 14, Project management 19, Support 14, CRM 32, Finance 26, Analytics 18, Infra & databases 18, Document storage 15, Code management 9, Design 9, Automation 2, Other 18
+Not detected (cloud-only tools leave no trace on disk, so ask the owner): Messaging 19, Emailing 14, Project management 20, Support 14, CRM 32, Finance 26, Analytics 27, Infra & databases 23, Document storage 17, Code management 12, Design 12, Automation 2, Other 18
 
 ## 6. Tools the owner reported
 
@@ -102,5 +102,69 @@ Named by the owner when asked (kept apart from the detected tools above):
 3. **measure-data**: 11 documents, spreadsheets, databases and datasets
 4. **measure-art**: 3 design, 3D, CAD and game files
 5. **tools**: 13 tools detected; follow each one's next step in Tools detected, then ask which other tools the company uses
+
+## 9. Studio data
+
+| what | count |
+|---|---|
+| build logs / CI configs / Jenkins homes / Horde or UGS traces | 0 / 0 / 0 / 0 |
+| crash dumps / crash reports / crash exports | 0 / 0 / 0 |
+| profiling captures | 0 |
+| QA and certification documents (by file name) | 0 |
+| Wwise projects / FMOD projects / sound banks | 0 / 0 / 0 |
+| localisation files | 0 |
+| engine content | .uasset 0, .umap 0, .unity 1, .prefab 0, .tscn 0 |
+| Perforce workspaces / SVN working copies / Plastic workspaces | 0 / 0 / 0 |
+
+Version-control history counts were not requested (opt-in: --vcs-cli).
+
+## 10. Category status
+
+Every studio data category, with a status. None is dropped.
+
+| category | status | evidence | label |
+|---|---|---|---|
+| source control | inspected | files on this disk | verified |
+| work tracking | unknown | not established | unknown |
+| design knowledge | inspected | files on this disk | verified |
+| builds ci | unknown | not established | unknown |
+| crash reports | unknown | not established | unknown |
+| profiling | unknown | not established | unknown |
+| telemetry | exists inaccessible | tool traces found; its data was not measured here | unknown |
+| qa playtest | unknown | not established | unknown |
+| art source | inspected | files on this disk | verified |
+| engine content | inspected | files on this disk | verified |
+| audio | unknown | not established | unknown |
+| narrative localisation | unknown | not established | unknown |
+| production client | unknown | not established | unknown |
+| communication | inspected | files on this disk | verified |
+| player support community | confirmed not used | owner confirmed it is not used | self_reported |
+| liveops backend | exists inaccessible | tool traces found; its data was not measured here | unknown |
+| business systems | exists inaccessible | tool traces found; its data was not measured here | unknown |
+| servers storage | inspected | this disk was scanned | verified |
+
+## 11. Restrictions and version history
+
+Recorded, not ruled on. Ownership: own; basis: default (the seller owns its data).
+
+| flag | value | label | evidence |
+|---|---|---|---|
+| client owned | unknown | unknown | - |
+| platform nda | unknown | unknown | - |
+| third party middleware | unknown | unknown | - |
+| player personal data | unknown | unknown | - |
+| staff personal data | unknown | unknown | - |
+| secrets | unknown | unknown | - |
+
+| store | version history | label |
+|---|---|---|
+| git | exported | verified |
+| perforce | not applicable | not_applicable |
+| svn | not applicable | not_applicable |
+| plastic | not applicable | not_applicable |
+| cloud sync | unknown | unknown |
+| local files | not retained | estimated |
+
+Every number in `measure.json` carries a label (`labels`, `cutoffs`): verified, estimated (with a method), self-reported, unknown (null, never 0) or not applicable.
 
 Send `measure.json` and this report to whoever is valuing the data. They hold counts only.

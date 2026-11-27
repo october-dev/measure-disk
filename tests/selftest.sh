@@ -18,6 +18,9 @@ assert all("local_signals" in t for t in doc["tools"]), "vendored list has no lo
 if sys.argv[2]:
     master = (pathlib.Path(sys.argv[2]) / "docs" / "tools.json").read_bytes()
     assert master == raw, "vendored docs/tools.json is behind measure-data; run scripts/vendor_tools.py"
+    sig = (pathlib.Path(sys.argv[2]) / "scripts" / "studio_signals.py").read_bytes()
+    assert sig == (here / "scripts" / "studio_signals.py").read_bytes(), "scripts/studio_signals.py is behind measure-data; run scripts/vendor_tools.py"
+assert "connector_prompts" in doc and "studio_category_map" in doc, "vendored list predates the studio fields"
 print("selftest: vendored tool list matches master hash (%d tools)" % len(doc["tools"]))
 EOF
 WORK="$(mktemp -d)"
@@ -155,6 +158,108 @@ for leak in ("zq", "Zq", "ZQ", "general", "hello team", "example", "IndexedDB", 
     assert leak not in text, leak
 print("selftest: tool detection and owner-reported tools OK")
 EOF
+# Studio assessment: studio detectors, opt-in VCS counts (stub clients), category status, restrictions, labels,
+# both cutoffs and version history.
+S="$WORK/studio"
+"$PY" - "$S" <<'PYFX'
+import os, sys, pathlib
+s = pathlib.Path(sys.argv[1])
+files = {
+    "Build/Logs/zq_build_1042.log": "ok", "Build/Logs/zq_cook_1043.log": "ok", "Ci/Jenkinsfile": "pipeline {}",
+    "Crashes/zq_client.dmp": "MDMP", "Crashes/zq_client.crash": "x", "Crashes/zq_crashlytics_export.csv": "id,count\n1,2\n",
+    "Profiling/zq_frame.utrace": "x", "Profiling/zq_gpu.rdc": "x", "Profiling/zq_cpu.tracy": "x",
+    "QA/zq Test Plan v3.xlsx": "x", "QA/zq Lotcheck notes.pdf": "x",
+    "Audio/ZqWwise/ZqWwise.wproj": "<x/>", "Audio/ZqFmod/ZqFmod.fspro": "<x/>", "Audio/zq_music.bank": "x",
+    "Loc/zq_strings.po": "msgid", "Loc/zq_dialogue.yarn": "title: start", "Loc/zq_table.csv": "key,en,ja\nzq_hi,Hi,Yo\n",
+    "Game/Content/ZqHero.uasset": "x", "Game/Content/ZqLevel.umap": "x", "Game/Zq.uproject": "{}",
+    "Depot/.p4config": "P4PORT=zq:1666", "Depot/zq.cpp": "int zq;", "Svn/.svn/wc.db": "x", "Svn/zq.c": "int zq;",
+    "Plastic/.plastic/plastic.workspace": "zq", "Keys/.env": "ZQ_KEY=1", "Keys/zq_release.keystore": "x",
+}
+for rel, text in files.items():
+    p = s / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+os.utime(s / "QA/zq Test Plan v3.xlsx", (1546300800, 1546300800))   # 2019: before both cutoffs
+os.utime(s / "Svn/zq.c", (1704067200, 1704067200))                   # 2024: before 2025, after ChatGPT
+PYFX
+BIN="$WORK/stubbin"; mkdir -p "$BIN"
+printf '#!/bin/sh\nfor i in 3 2 1; do echo "Change $i on 2020/01/0$i by zq@zq-ws '"'"'zq change'"'"'"; done\n' > "$BIN/p4"
+printf '#!/bin/sh\necho ------------------------------------------------------------------------\necho "r12 | zq | 2019-01-01"\necho ------------------------------------------------------------------------\necho "r11 | zq | 2018-01-01"\n' > "$BIN/svn"
+chmod +x "$BIN/p4" "$BIN/svn"
+PATH="$BIN:$PATH" "$PY" "$HERE/scripts/measure_disk.py" "$S" --out "$WORK/sout" --label studio-nas --no-apps --vcs-cli \
+  --flag staff_personal_data --ownership unclear --category telemetry=self_reported 2>/dev/null
+"$PY" "$HERE/scripts/measure_disk.py" "$S" --out "$WORK/snocli" --no-apps 2>/dev/null
+if "$PY" "$HERE/scripts/measure_disk.py" "$S" --out "$WORK/sbad" --no-apps --flag nope 2>/dev/null; then echo "bad flag accepted"; exit 1; fi
+if "$PY" "$HERE/scripts/measure_disk.py" "$S" --out "$WORK/sbad" --no-apps --category nope=inspected 2>/dev/null; then echo "bad category accepted"; exit 1; fi
+"$PY" "$HERE/scripts/record_tools.py" --out "$WORK/sout" PlayFab --category profiling=confirmed_not_used --category audio=confirmed_not_used 2>/dev/null
+cp -R "$WORK/out" "$WORK/oldfmt"
+"$PY" - "$WORK/oldfmt/measure.json" <<'PYOLD'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for k in ("studio", "vcs_cli", "restrictions", "version_history", "category_status", "category_status_answers", "labels", "cutoffs", "cutoff_early"):
+    d.pop(k, None)
+json.dump(d, open(sys.argv[1], "w"))
+PYOLD
+"$PY" "$HERE/scripts/record_tools.py" --out "$WORK/oldfmt" --category builds_ci=exists_inaccessible 2>/dev/null
+"$PY" - "$WORK" "$HERE" <<'PYCHK'
+import json, sys, pathlib
+w, here = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+sys.path.insert(0, str(here / "scripts"))
+import measure_disk as md
+d = json.loads((w / "sout/measure.json").read_text()); rep = (w / "sout/report.md").read_text()
+st = d["studio"]
+assert st["build_ci"] == {"build_logs": 2, "ci_configs": 1, "jenkins_homes": 0, "horde_ugs": 0}, st["build_ci"]
+assert st["crash_dumps"] == {"dumps": 1, "crash_reports": 1, "crash_exports": 1}, st["crash_dumps"]
+assert st["profiling"] == {"captures": 3, "by_format": {"renderdoc": 1, "tracy": 1, "unreal_insights": 1}}, st["profiling"]
+assert st["qa_cert_docs"] == 2 and st["certification_docs"] == 1, st
+assert st["audio_middleware"] == {"wwise_projects": 1, "fmod_projects": 1, "sound_banks": 1}, st["audio_middleware"]
+assert st["localisation"] == {"files": 3, "by_format": {"gettext": 1, "yarn": 1}, "string_tables_by_header": 1}, st["localisation"]
+assert st["engine_content"][".uasset"] == 1 and st["engine_content"][".umap"] == 1, st["engine_content"]
+assert st["vcs"] == {"perforce_workspaces": 1, "svn_working_copies": 1, "plastic_workspaces": 1, "git_repos": 0}, st["vcs"]
+vc = d["vcs_cli"]
+assert vc["status"] == "done" and vc["perforce"]["submitted_changes"] == 3 and vc["perforce"]["label"] == "verified", vc
+assert vc["svn"]["revisions"] == 2 and vc["svn"]["status"] == "ok", vc
+assert vc["plastic"]["status"] in ("cli_missing", "ok", "failed") and vc["plastic"]["workspaces_found"] == 1, vc
+assert json.loads((w / "snocli/measure.json").read_text())["vcs_cli"] == {"status": "not_requested"}
+assert "not requested (opt-in: --vcs-cli)" in (w / "snocli/report.md").read_text()
+# category status: all 18 keys, files on disk are inspected, tool traces exist, owner answers fill the rest
+cs = {k: v["status"] for k, v in d["category_status"].items()}
+assert list(cs) == list(md.CATEGORY_KEYS) and len(cs) == 18
+for k in ("source_control", "builds_ci", "crash_reports", "profiling", "qa_playtest", "audio", "narrative_localisation",
+          "engine_content", "servers_storage"):
+    assert cs[k] == "inspected", (k, cs)
+assert cs["telemetry"] == "self_reported" and cs["liveops_backend"] == "self_reported", cs   # --category; PlayFab named by the owner
+assert cs["communication"] == "unknown" and cs["player_support_community"] == "unknown", cs
+assert d["category_status_answers"] == {"telemetry": "self_reported", "profiling": "confirmed_not_used", "audio": "confirmed_not_used"}
+assert all(v["label"] in md.LABEL_VALUES for v in d["category_status"].values())
+# restrictions: found on disk (estimated) or reported (self_reported); ownership recorded
+r = d["restrictions"]
+assert r["ownership"] == "unclear" and r["ownership_basis"] == "self_reported"
+assert r["flags"]["secrets"] == {"value": True, "label": "estimated", "method": r["flags"]["secrets"]["method"], "count": 2}, r
+assert r["flags"]["platform_nda"]["value"] is True and r["flags"]["third_party_middleware"]["count"] == 3, r
+assert r["flags"]["staff_personal_data"] == {"value": True, "label": "self_reported"}
+assert r["flags"]["player_personal_data"] == {"value": None, "label": "unknown"}
+# labels and both cutoffs
+lb, co = d["labels"], d["cutoffs"]
+assert lb["totals.files_scanned"]["label"] == "verified" and lb["span"]["label"] == "estimated" and lb["vcs_cli"]["label"] == "verified"
+assert all(v["label"] in md.LABEL_VALUES and (v["label"] != "estimated" or v.get("method")) for v in lb.values()), lb
+assert d["cutoff_early"] == "2022-11-30" and co["pre_chatgpt"]["date"] == "2022-11-30" and co["pre_2025"]["date"] == "2025-01-01"
+assert co["pre_2025"]["count"] == 2 and co["pre_chatgpt"]["count"] == 1 and co["pre_chatgpt"]["label"] == "estimated", co
+assert json.loads((w / "snocli/measure.json").read_text())["labels"]["vcs_cli"]["label"] == "not_applicable"
+# version history per store
+vh = d["version_history"]
+assert vh["perforce"]["status"] == vh["svn"]["status"] == vh["plastic"]["status"] == "retained_not_exported", vh
+assert vh["git"]["status"] == "not_applicable" and vh["local_files"]["status"] == "not_retained"
+for sec in ("## 9. Studio data", "## 10. Category status", "## 11. Restrictions and version history", "pre-ChatGPT"):
+    assert sec in rep, sec
+assert "| perforce history (submitted changes) | 3 |" in rep and "| svn history (revisions) | 2 |" in rep, rep
+o = json.loads((w / "oldfmt/measure.json").read_text())
+assert o["category_status"]["builds_ci"]["status"] == "exists_inaccessible" and o["cutoffs"]["pre_chatgpt"]["label"] == "unknown"
+text = "".join((w / m / f).read_text() for m in ("sout", "snocli", "oldfmt") for f in ("measure.json", "report.md"))
+for leak in ("zq", "Zq", "ZQ", "Test Plan", "Lotcheck", "1666", "wc.db", str(w)):
+    assert leak not in text, leak
+print("selftest: studio assessment (detectors, VCS counts, categories, restrictions, labels, cutoffs, version history) OK")
+PYCHK
 # Opt-in discovery: synthetic browser history and mail stores under a fake home folder.
 H="$WORK/home"
 cat > "$R/ZqDocs/zqfounder.mbox" <<'MBOX'
@@ -256,9 +361,25 @@ assert json.loads((w / "out/measure.json").read_text())["discover_tools"] == "no
 assert "declined browser-history" in (w / "discdeclined/report.md").read_text()
 text = "".join((w / m / f).read_text() for m in ("disc", "discdeclined") for f in ("measure.json", "report.md"))
 for leak in ("zq", "Zq", "example", "hubspot.com", "stripe.com", "slack.com", "mixpanel.com", "github.com", "@",
-             "secret", "contacts", "payments", "/archives/", "http", "Inbox", "History.db", "places.sqlite",
+             "secret subject", "secret body", "zq-secret", "contacts", "payments", "/archives/", "http", "Inbox", "History.db", "places.sqlite",
              "Profile 1", str(w)):
     assert leak not in text, leak
 print("selftest: tool discovery (browser history, mail headers, consent) OK")
 EOF
+# REGEN_EXAMPLES=1 rebuilds examples/ from the discovery run above (synthetic data only; volume size and timing fixed).
+if [ -n "${REGEN_EXAMPLES:-}" ]; then
+  cp "$WORK/disc/measure.json" "$HERE/examples/measure.json"
+  "$PY" - "$HERE/examples/measure.json" <<'PYREGEN'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["volumes"] = [{"capacity_bytes": 500000000000, "used_bytes": 250000000000}]
+d["totals"]["seconds"] = 0.0
+d["measured_at"] = "2026-11-27T19:20:59Z"
+d["machine"]["os"] = "Darwin"
+json.dump(d, open(p, "w"), indent=2); open(p, "a").write("\n")
+PYREGEN
+  "$PY" "$HERE/scripts/record_tools.py" --out "$HERE/examples" HubSpot Stripe "Google Analytics" --unlisted 1 \
+    --category telemetry=self_reported --category player_support_community=confirmed_not_used 2>/dev/null
+  echo "selftest: examples regenerated"
+fi
 echo "selftest: passed"
