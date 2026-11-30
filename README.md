@@ -91,6 +91,14 @@ Dependencies, caches, build output, hidden folders and app bundles are skipped. 
 
 [`docs/tools.json`](docs/tools.json) is a vendored copy of the master list in [measure-data](https://github.com/october-dev/measure-data/blob/main/docs/TOOLS.md) (249 tools, 13 categories, 51 with `local_signals`, plus `connector_prompts` and `studio_category_map`). Change the list there, then refresh the copy with `python3 scripts/vendor_tools.py <path-to-measure-data>`, which also updates the checked-in hash in `docs/tools.json.sha256` and copies measure-data's studio file detectors (`scripts/studio_signals.py`). The selftest fails when the copy and the hash disagree. See [`docs/TOOLS.md`](docs/TOOLS.md).
 
+## Folders, dates and owner answers (0.5.2)
+
+- An output folder inside a scanned root is never counted (`totals.output_folder_excluded`).
+- A folder that can't be read (no permissions) is counted in `totals.unreadable_dirs`, the run carries on, and the totals are labelled estimated (a floor).
+- A file with an unset or impossible time (1970, the far future) is undated (`totals.undated_files`, per category `undated_files`) and left out of the cutoffs, instead of counting as "before 2025".
+- A category the owner calls inspected, but this scan did not measure, is labelled `self_reported`.
+- A scan of other drives into the same `--out` keeps the earlier result in `previous/` and says so (`previous_results`, and a line in the report). Results are not merged across runs: scan every drive in one run (several roots) for one combined total.
+
 ## Counting once (0.5.1)
 
 A root inside another root is scanned once, a folder reached twice (bind mounts, overlapping roots) is skipped the second time, and a file with several hard links counts once. Sparse and compressed files count by the space they take (`apparent_bytes` keeps the listed sizes). A result for a different set of drives is never overwritten: it moves to `<out>/previous/`. When a bulk copy reset the dates, the cutoff shares are null with label `unknown`, never 0. `--label` and `--tag` refuse URLs, rooted file paths and person names.

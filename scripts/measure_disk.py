@@ -54,7 +54,7 @@ import studio_signals  # noqa: E402
 import tool_signals  # noqa: E402
 
 TOOL = "measure-disk"
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -300,6 +300,9 @@ class Scan:
         self.overlap_dirs = 0
         self.sparse_files = 0
         self.apparent_bytes = 0    # sizes as listed (sparse and compressed files may list more than they hold)
+        self.undated_files = 0
+        self.exclude = set()       # folders never scanned (the output folder when it sits inside a root)
+        self.excluded_dirs = 0
         self.started = time.time()
         self.home = Path.home()
 
@@ -385,6 +388,10 @@ class Scan:
         c["by_size"][size_band(size)] += 1
         if y:
             c["by_year"][y] += 1
+        if not y:  # an unset or impossible time (1970, the far future) is undated, not "before the cutoff"
+            c["undated_files"] = c.get("undated_files", 0) + 1
+            self.undated_files += 1
+            return
         if self.cutoff_ts and ts < self.cutoff_ts:
             c["pre_cutoff_files"] += 1
         if self.early_ts and ts < self.early_ts:
@@ -455,6 +462,9 @@ class Scan:
                                 self.projects[kind] += 1
                         if low.endswith(".sparsebundle"):
                             self.add_file(n, e.stat(follow_symlinks=False))
+                            continue
+                        if self.exclude and os.path.realpath(e.path) in self.exclude:
+                            self.excluded_dirs += 1
                             continue
                         if (n in SKIP_DIRS or low.endswith(SKIP_DIR_SUFFIXES) or n.startswith(".")
                                 or (n in HOME_ONLY_SKIPS and d == self.home)):
@@ -797,11 +807,18 @@ def category_status(d: dict, tools_doc: dict | None) -> dict:
         k = tool_category(tools_doc, t["tool"])
         if k:
             up(k, "self_reported", "named by the owner")
+    measured = {k for k, v in cs.items() if v["status"] == "inspected"}
     for k, st in (d.get("category_status_answers") or {}).items():
         up(k, st, {"exists_inaccessible": "exists, not accessible to this run", "self_reported": "reported by the owner",
                    "confirmed_not_used": "owner confirmed it is not used"}.get(st, "owner answer"))
-    for v in cs.values():
+    for k, v in cs.items():
         v["label"] = STATUS_LABEL[v["status"]]
+        if v["status"] == "inspected" and k not in measured:  # the owner said so; this scan did not measure it
+            v["label"] = "self_reported"
+            v["evidence"] = "reported by the owner as inspected; not measured by this scan"
+    unread = (d.get("totals") or {}).get("unreadable_dirs") or 0
+    if unread and cs["servers_storage"]["status"] == "inspected":
+        cs["servers_storage"]["evidence"] += f"; {unread} folders could not be read (permissions)"
     return cs
 
 
@@ -809,6 +826,8 @@ def labels_block(d: dict) -> dict:
     t = d["totals"]
     scope = "the scanned roots, cloud placeholders excluded"
     base = lab("estimated", "stopped early at --max-files; partial totals") if t["truncated_at_max_files"] else lab("verified", scope=scope)
+    if not t["truncated_at_max_files"] and t.get("unreadable_dirs"):
+        base = lab("estimated", f"{t['unreadable_dirs']} folders could not be read (permissions), so totals are a floor")
     dates = lab("estimated", "file modification times, which copies and syncs can reset")
     out = {"totals.files_scanned": base, "totals.bytes_scanned": base, "totals.categorised_files": base,
            "totals.cloud_placeholders_not_read": lab("verified", scope="files with no blocks on disk"),
@@ -899,6 +918,7 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
             "label": LABELS[k], "files": c["files"], "bytes": c["bytes"],
             "pre_cutoff_files": c["pre_cutoff_files"] if cutoff else None,
             "pre_chatgpt_files": c["pre_chatgpt_files"] if cutoff_early else None,
+            "undated_files": c.get("undated_files", 0),
             "by_year": dict(sorted(c["by_year"].items())), "by_size": dict(c["by_size"]),
             "top_extensions": dict(c["ext"].most_common(8)),
             "what_buyers_use_it_for": CATEGORY_INFO[k][0], "measure_next_with": CATEGORY_INFO[k][1],
@@ -963,6 +983,7 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
             "hardlinked_files_counted_once": scan.hardlink_dups, "folders_seen_twice_skipped": scan.overlap_dirs,
             "sparse_or_compressed_files": scan.sparse_files, "apparent_bytes": scan.apparent_bytes,
             "bytes_basis": "allocated size for sparse or compressed files, listed size otherwise",
+            "undated_files": scan.undated_files, "output_folder_excluded": scan.excluded_dirs > 0,
         },
         "volumes": [volume_info(r) for r in roots],
         "span": {"first": dt.datetime.fromtimestamp(scan.first_ts, dt.timezone.utc).date().isoformat() if scan.first_ts else None,
@@ -1084,6 +1105,15 @@ def report(d: dict) -> str:
          f"- {t['files_scanned']:,} files scanned ({human(t['bytes_scanned'])}) across {t['roots']} root(s)"
          f" in {t['seconds']:.0f}s",
          f"- {t['categorised_files']:,} files ({human(t['categorised_bytes'])}) fall into data types buyers ask for"]
+    if t.get("unreadable_dirs"):
+        L.append(f"- {t['unreadable_dirs']:,} folders could not be read (permissions): totals are a floor")
+    if t.get("undated_files"):
+        L.append(f"- {t['undated_files']:,} files have no usable date (unset or impossible times): left out of the cutoffs")
+    if t.get("output_folder_excluded"):
+        L.append("- the output folder sits inside a scanned root and was not counted")
+    if d.get("previous_results"):
+        L.append(f"- {d['previous_results']['count']} earlier result(s) for other drives are kept in previous/; "
+                 "scan all drives in one run for one combined total")
     if d["git"]["repos"]:
         g = d["git"]
         L.append(f"- {plural(g['repos'], 'git repository', 'git repositories')} ({human(g['bytes'])} of history),"
@@ -1279,6 +1309,8 @@ def main(argv=None) -> int:
         else:
             detector = tool_signals.ToolDetector(doc, peek=not a.no_peek)
     scan = Scan(cutoff, a.max_files, detector, cutoff_early, peek=not a.no_peek)
+    if any(r == out or r in out.parents for r in roots):  # never count our own output
+        scan.exclude.add(os.path.realpath(out))
     if discovery and discovery["status"] == "consented" and detector:
         scan.mail_files = []
     for r in roots:
@@ -1331,6 +1363,9 @@ def main(argv=None) -> int:
                 if (out / f).exists():
                     os.replace(out / f, keep / f)
             print(f"an earlier result for other drives was kept in {keep}", file=sys.stderr)
+    prev = sorted(p.name for p in (out / "previous").iterdir() if (p / "measure.json").exists()) if (out / "previous").is_dir() else []
+    d["previous_results"] = {"count": len(prev), "note": "earlier results for other drives, kept in previous/ (never "
+                             "overwritten); scan all drives in one run to get one combined total"} if prev else None
     (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(report(d))
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)

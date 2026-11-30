@@ -75,13 +75,64 @@ def person_names(text: str) -> list:
     return found
 
 
+# Ordinary words that often follow a given name in product, project and game names ("krishna-run", "arjun-warrior"):
+# a given name followed by one of these is a title, not a person.
+TITLE_WORDS = set("""
+run runner rush dash jump quest saga legend legends tales tale story stories war wars warrior warriors hero heroes
+adventure adventures game games world worlds city cities kingdom kingdoms land lands island islands racing racer race
+battle battles clash fight fighter fighters arena league cup cricket football soccer chess ludo puzzle puzzles match
+blast escape survival survivor dungeon dungeons quest raid raiders rider riders runner tap idle tycoon simulator sim
+studio studios project projects app apps client server backend frontend web site website api bot bots tool tools kit
+engine core lib sdk demo test tests prototype proto mvp beta alpha alpha2 build builds release port mobile console pc
+ios android vr ar online offline multiplayer party mania craft crafter farm farmer kitchen cafe restaurant shop store
+pro plus max lite mini go x one two three remastered origins rising returns reborn chronicles odyssey journey trail
+the of and in on at vs
+""".split())
+# Tag keys whose value is a thing, never a person; and keys whose value is a person.
+THING_KEYS = {"project", "game", "engine", "genre", "platform", "category", "connector", "type", "kind", "studio",
+              "team", "repo", "product", "tool", "lang", "language", "stage", "status", "year", "client", "source"}
+PERSON_KEYS = {"owner", "author", "lead", "by", "credit", "credits", "dev", "developer", "artist", "designer",
+               "programmer", "contact", "person", "name", "maintainer", "producer", "manager", "assignee"}
+
+
+def _label_person(text: str) -> bool:
+    """A full person name in a label value: a given name followed by a word that is not a title or product word
+    ("jane roe", "Rahul Mehta"). A given name alone, or followed by a title word ("krishna-run"), is a title."""
+    words = re.findall(r"[A-Za-z][A-Za-z']*", text or "")
+    for i, w in enumerate(words[:-1]):
+        lw, nxt = w.lower(), words[i + 1]
+        ln = nxt.lower()
+        if lw in NOT_NAME_WORDS or ln in NOT_NAME_WORDS or ln in TITLE_WORDS or len(ln) < 2:
+            continue
+        if lw in DISTINCT or (lw in AMBIGUOUS and w[:1].isupper() and nxt[:1].isupper()):
+            return True
+    return False
+
+
 def label_problems(s: str) -> list:
-    """Why a label or tag can't be written: a URL, a file-system path, or a person's name."""
+    """Why a label or tag can't be written: a URL, a file-system path, or a person's name. Tags are read as
+    key:value; a person key ("owner:", "lead:") with any given name is refused, a thing key ("project:", "engine:",
+    "genre:") only with a full name."""
     out = []
-    if URL_RX.search(s or ""):
+    s = s or ""
+    if URL_RX.search(s):
         out.append("a URL")
-    if ROOTED_PATH_RX.search(s or ""):
+    if ROOTED_PATH_RX.search(s):
         out.append("a file-system path")
-    if person_names(s or ""):
+    key, sep, val = s.partition(":")
+    if not sep or " " in key.strip():
+        key, val = "", s
+    key = key.strip().lower()
+    if key in PERSON_KEYS:
+        if any(w.lower() in GIVEN_NAMES | AMBIGUOUS for w in re.findall(r"[A-Za-z]+", val)) or _label_person(val):
+            out.append("a person's name")
+    elif _label_person(val) or _signal_name(val):
         out.append("a person's name")
     return out
+
+
+def _signal_name(text: str) -> bool:
+    """A given name right after a person word ("led by rahul", "art by Jane")."""
+    words = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z']*", text or "")]
+    sig = PERSON_KEYS | {"led", "made", "built", "written", "drawn", "and"}
+    return any(w in sig and words[i + 1] in GIVEN_NAMES | AMBIGUOUS for i, w in enumerate(words[:-1]))

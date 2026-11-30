@@ -1,6 +1,6 @@
 # Data manifest: darwin-disk
 
-Measured 2026-11-27 with measure-disk 0.4.0. Counts only: no file names, paths or content.
+Measured 2026-11-27 with measure-disk 0.5.2. Counts only: no file names, paths or content.
 
 ## 1. Headline
 
@@ -8,7 +8,7 @@ Measured 2026-11-27 with measure-disk 0.4.0. Counts only: no file names, paths o
 - 21 files scanned (869 B) across 1 root(s) in 0s
 - 19 files (860 B) fall into data types buyers ask for
 - 2 git repositories (8.3 KB of history), 1 with no remote (they may exist nowhere else)
-- File dates 2019-01-01 to 2026-11-27
+- File dates 2019-01-01 to 2026-11-30
 
 ## 2. What data is here
 

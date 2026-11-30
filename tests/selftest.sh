@@ -438,4 +438,30 @@ now = json.loads((d / "o/measure.json").read_text())
 assert now["totals"]["files_scanned"] == 1 and now["roots_id"] != r["roots_id"]
 print("selftest: 0.5.1 overlapping roots, hard links, sparse files, earlier results kept, labels OK")
 PYC
+
+# 0.5.2: the output folder inside a root, a folder with no permissions, 1970 times, owner-only "inspected".
+Q="$WORK/fix052"; mkdir -p "$Q/root/docs" "$Q/root/locked" "$Q/root/out"
+for i in 1 2 3 4 5 6; do printf "doc $i\n" > "$Q/root/docs/d$i.md"; done
+printf "x\n" > "$Q/root/locked/secret.md"; printf "old\n" > "$Q/root/docs/epoch.md"
+"$PY" -c "import os,sys; [os.utime(os.path.join(sys.argv[1], f), (1_600_000_000 + i * 864000,) * 2) for i, f in enumerate(sorted(os.listdir(sys.argv[1])))]; os.utime(os.path.join(sys.argv[1], 'epoch.md'), (0, 0))" "$Q/root/docs"
+printf "prior output\n" > "$Q/root/out/stale-note.md"
+chmod 000 "$Q/root/locked"
+"$PY" "$HERE/scripts/measure_disk.py" "$Q/root" --out "$Q/root/out" --label q --no-apps --no-tools \
+  --category audio=inspected 2>/dev/null
+chmod 755 "$Q/root/locked"
+"$PY" - "$Q" <<'PYQ'
+import json, pathlib, sys, os
+q = pathlib.Path(sys.argv[1])
+d = json.loads((q / "root/out/measure.json").read_text())
+t = d["totals"]
+assert t["output_folder_excluded"] is True and t["files_scanned"] == 7, ("the output folder is not counted", t)
+if os.geteuid() != 0:
+    assert t["unreadable_dirs"] == 1 and d["labels"]["totals.files_scanned"]["label"] == "estimated", t
+assert t["undated_files"] == 1, ("a 1970 time is undated", t)
+docs = d["categories"]["documents"]
+assert docs["pre_cutoff_files"] == 6 and docs.get("undated_files") == 1, docs
+cs = d["category_status"]
+assert cs["audio"]["status"] == "inspected" and cs["audio"]["label"] == "self_reported", ("owner-only inspected", cs["audio"])
+print("selftest: 0.5.2 output folder excluded, unreadable folders, undated files, owner-only inspected OK")
+PYQ
 echo "selftest: passed"
