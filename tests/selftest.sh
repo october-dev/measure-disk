@@ -179,6 +179,8 @@ for rel, text in files.items():
     p = s / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text)
+for i, q in enumerate(sorted(x for x in s.rglob("*") if x.is_file())):   # an ordinary folder, not a bulk copy
+    os.utime(q, (1736000000 + i * 86400 * 3,) * 2)
 os.utime(s / "QA/zq Test Plan v3.xlsx", (1546300800, 1546300800))   # 2019: before both cutoffs
 os.utime(s / "Svn/zq.c", (1704067200, 1704067200))                   # 2024: before 2025, after ChatGPT
 PYFX
@@ -403,5 +405,37 @@ vh = d["version_history"]["git"]
 assert d["git"]["shallow"] == 1 and vh["label"] != "verified" and vh["status"] == "retained_not_exported", vh
 assert d["dates"]["bulk_copy_suspected"] is True and "bulk copy" in d["cutoffs"]["pre_2025"].get("note", ""), (d["dates"], d["cutoffs"])
 print("selftest: 0.5.0 shallow clones, bulk copies and privacy OK")
+PYC
+# 0.5.1: overlapping roots, hard links, sparse files, earlier results kept, labels and tags
+D="$WORK/fix051"; mkdir -p "$D/root/inner" "$D/other"
+"$PY" - "$D" <<'PYF'
+import os, sys, pathlib
+d = pathlib.Path(sys.argv[1])
+(d / "root/inner/a.csv").write_bytes(b"x" * 5000)
+os.link(d / "root/inner/a.csv", d / "root/b.csv")                      # the same file under two names
+with open(d / "root/sparse.sqlite", "wb") as f:                          # 64 MB listed, almost nothing on disk
+    f.seek(64 * 2**20); f.write(b"\0")
+(d / "other/c.csv").write_bytes(b"y" * 100)
+PYF
+"$PY" "$HERE/scripts/measure_disk.py" "$D/root" "$D/root/inner" --out "$D/o" --no-apps --no-tools 2>/dev/null
+"$PY" "$HERE/scripts/measure_disk.py" "$D/other" --out "$D/o" --no-apps --no-tools 2>/dev/null
+for bad in "src:/home/jane/disk" "https://example.com/x" "owner:Jane Roe"; do
+  if "$PY" "$HERE/scripts/measure_disk.py" "$D/other" --out "$D/bad" --no-apps --no-tools --tag "$bad" 2>/dev/null; then echo "tag accepted: $bad"; exit 1; fi
+done
+if "$PY" "$HERE/scripts/measure_disk.py" "$D/other" --out "$D/bad" --no-apps --no-tools --label "rahul-laptop" 2>/dev/null; then echo "label with a name accepted"; exit 1; fi
+"$PY" - "$D" <<'PYC'
+import json, sys, pathlib
+d = pathlib.Path(sys.argv[1])
+prev = list((d / "o/previous").glob("*/measure.json"))
+assert len(prev) == 1, "the first run's result (other drives) must be kept, not overwritten"
+r = json.loads(prev[0].read_text())
+t = r["totals"]
+assert t["roots"] == 1, ("a root inside another is scanned once", t)
+assert t["files_scanned"] == 2 and t["hardlinked_files_counted_once"] == 1, t
+assert t["apparent_bytes"] >= 64 * 2**20 and t["bytes_scanned"] < 2**20, ("sparse file counted by what it holds", t)
+assert t["sparse_or_compressed_files"] >= 1, t
+now = json.loads((d / "o/measure.json").read_text())
+assert now["totals"]["files_scanned"] == 1 and now["roots_id"] != r["roots_id"]
+print("selftest: 0.5.1 overlapping roots, hard links, sparse files, earlier results kept, labels OK")
 PYC
 echo "selftest: passed"

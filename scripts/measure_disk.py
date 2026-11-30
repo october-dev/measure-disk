@@ -48,11 +48,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discover_tools  # noqa: E402
+import names  # noqa: E402
+import hashlib  # noqa: E402
 import studio_signals  # noqa: E402
 import tool_signals  # noqa: E402
 
 TOOL = "measure-disk"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -292,6 +294,12 @@ class Scan:
         self.projects = Counter()
         self.exports = Counter()
         self.notion_like_dirs = 0
+        self.seen_dirs = set()     # (device, inode) of folders walked: overlapping roots and bind mounts count once
+        self.seen_links = set()    # (device, inode) of files with several hard links: each file's data counts once
+        self.hardlink_dups = 0
+        self.overlap_dirs = 0
+        self.sparse_files = 0
+        self.apparent_bytes = 0    # sizes as listed (sparse and compressed files may list more than they hold)
         self.started = time.time()
         self.home = Path.home()
 
@@ -339,12 +347,23 @@ class Scan:
 
     # --- files -----------------------------------------------------------------------
     def add_file(self, name: str, st: os.stat_result):
+        if getattr(st, "st_nlink", 1) > 1 and getattr(st, "st_ino", 0):
+            key = (st.st_dev, st.st_ino)
+            if key in self.seen_links:
+                self.hardlink_dups += 1
+                return
+            self.seen_links.add(key)
         self.files += 1
         if is_placeholder(st):
             self.placeholders += 1
             self.placeholder_bytes += st.st_size
             return
         size = st.st_size
+        self.apparent_bytes += size
+        blocks = getattr(st, "st_blocks", None)
+        if blocks is not None and 0 < blocks * 512 < size - 4096:  # sparse (or compressed): count what it holds
+            self.sparse_files += 1
+            size = blocks * 512
         self.bytes += size
         ts = st.st_mtime
         y = year_of(ts)
@@ -379,6 +398,15 @@ class Scan:
             if str(d) in SYSTEM_ROOTS and d != root:
                 self.skipped_dirs += 1
                 continue
+            try:
+                dst = os.stat(d)
+                dkey = (dst.st_dev, dst.st_ino)
+                if dst.st_ino and dkey in self.seen_dirs:
+                    self.overlap_dirs += 1
+                    continue
+                self.seen_dirs.add(dkey)
+            except OSError:
+                pass
             try:
                 entries = list(os.scandir(d))
             except OSError:
@@ -818,8 +846,9 @@ def cutoffs_block(d: dict) -> dict:
         out = {"date": date, "count": k, "share": round(k / n, 3) if n else None, "label": "estimated" if n else "unknown",
                "method": "categorised files last modified before the date"}
         if (d.get("dates") or {}).get("bulk_copy_suspected"):
+            out.update(count=None, share=None, label="unknown")
             out["note"] = (f"modification times look reset by a bulk copy ({d['dates']['files_in_minute_bursts_share']:.0%} of "
-                           "dated files fall in a few minutes): this share may describe the copy, not the work; use "
+                           "dated files fall in a few minutes), so the age of these files is unknown, not 0; use "
                            "measure-art (embedded dates) or the original disk")
         return out
     return {"pre_2025": one(d.get("cutoff"), "pre_cutoff_files"), "pre_chatgpt": one(d.get("cutoff_early"), "pre_chatgpt_files")}
@@ -931,6 +960,9 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
             "cloud_placeholders_not_read": scan.placeholders, "cloud_placeholder_bytes": scan.placeholder_bytes,
             "skipped_dirs": scan.skipped_dirs, "unreadable_dirs": scan.unreadable_dirs,
             "truncated_at_max_files": scan.truncated, "seconds": round(time.time() - scan.started, 1),
+            "hardlinked_files_counted_once": scan.hardlink_dups, "folders_seen_twice_skipped": scan.overlap_dirs,
+            "sparse_or_compressed_files": scan.sparse_files, "apparent_bytes": scan.apparent_bytes,
+            "bytes_basis": "allocated size for sparse or compressed files, listed size otherwise",
         },
         "volumes": [volume_info(r) for r in roots],
         "span": {"first": dt.datetime.fromtimestamp(scan.first_ts, dt.timezone.utc).date().isoformat() if scan.first_ts else None,
@@ -1132,7 +1164,7 @@ def report(d: dict) -> str:
 
 
 EMAIL_RX = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-ABS_PATH_RX = re.compile(r"(^|[\s\"'=(])(~|/(Users|home|Volumes|private|tmp|var|mnt|media|root|opt|srv|data))(/|$)|"
+ABS_PATH_RX = re.compile(r"(^|[^\w.])(~|/(Users|home|Volumes|private|tmp|var|mnt|media|root|opt|srv|data))(/|$)|"
                          r"(^|[^A-Za-z])[A-Za-z]:[\\/]|\\\\[\w.-]+\\")
 SECRET_RX = re.compile(r"AKIA[0-9A-Z]{16}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsk-[A-Za-z0-9_-]{16,}|"
                        r"\bxox[abprs]-[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|\bAIza[0-9A-Za-z_-]{30,}|\bglpat-[\w-]{20,}")
@@ -1150,6 +1182,8 @@ def privacy_problems(doc) -> list:
             stack.extend((f"{p}[{i}]", v) for i, v in enumerate(o))
         elif isinstance(o, str) and (EMAIL_RX.search(o) or ABS_PATH_RX.search(o) or SECRET_RX.search(o)):
             bad.append(p)
+        elif isinstance(o, str) and (p == ".label" or re.match(r"^\.tags\[\d+\]$", p)) and names.label_problems(o):
+            bad.append(f"{p} ({', '.join(names.label_problems(o))})")
     return bad
 
 
@@ -1225,6 +1259,10 @@ def main(argv=None) -> int:
         if not r.exists():
             print(f"root not found: {r}", file=sys.stderr)
             return 2
+    nested = [r for r in roots if any(o != r and o in r.parents for o in roots)]
+    if nested:
+        print(f"{len(nested)} root(s) inside another root: scanned once, as part of the outer root", file=sys.stderr)
+    roots = [r for i, r in enumerate(roots) if r not in nested and r not in roots[:i]]
     out = Path(a.out).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     cutoff = dt.date.fromisoformat(a.cutoff) if a.cutoff else None
@@ -1276,6 +1314,23 @@ def main(argv=None) -> int:
     if bad:
         print("privacy check FAILED, nothing written: " + ", ".join(bad[:10]), file=sys.stderr)
         return 2
+    # a result for a different set of drives is never overwritten: it moves to previous/ (one --out per machine or
+    # drive, or all drives in one run, keeps everything in one place)
+    rid = hashlib.sha256("|".join(sorted(str(r) for r in roots)).encode()).hexdigest()[:16]
+    d["roots_id"] = rid
+    old = out / "measure.json"
+    if old.exists():
+        try:
+            prev_id = json.loads(old.read_text()).get("roots_id")
+        except ValueError:
+            prev_id = None
+        if prev_id != rid:
+            keep = out / "previous" / (prev_id or f"older-{int(old.stat().st_mtime)}")
+            keep.mkdir(parents=True, exist_ok=True)
+            for f in ("measure.json", "report.md"):
+                if (out / f).exists():
+                    os.replace(out / f, keep / f)
+            print(f"an earlier result for other drives was kept in {keep}", file=sys.stderr)
     (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(report(d))
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)
