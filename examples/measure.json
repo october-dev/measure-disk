@@ -2,7 +2,7 @@
   "schema": "october.measure/v1",
   "kind": "disk",
   "tool": "measure-disk",
-  "tool_version": "0.5.2",
+  "tool_version": "0.5.3",
   "measured_at": "2026-11-27T19:20:59Z",
   "label": "darwin-disk",
   "tags": [],
@@ -850,7 +850,7 @@
   },
   "dates": {
     "bulk_copy_suspected": true,
-    "files_in_minute_bursts_share": 0.857
+    "files_in_minute_bursts_share": 0.905
   },
   "category_status_answers": {
     "telemetry": "self_reported",
@@ -1048,7 +1048,7 @@
       "share": null,
       "label": "unknown",
       "method": "categorised files last modified before the date",
-      "note": "modification times look reset by a bulk copy (86% of dated files fall in a few minutes), so the age of these files is unknown, not 0; use measure-art (embedded dates) or the original disk"
+      "note": "modification times look reset by a bulk copy (90% of dated files fall in a few minutes), so the age of these files is unknown, not 0; use measure-art (embedded dates) or the original disk"
     },
     "pre_chatgpt": {
       "date": "2022-11-30",
@@ -1056,9 +1056,9 @@
       "share": null,
       "label": "unknown",
       "method": "categorised files last modified before the date",
-      "note": "modification times look reset by a bulk copy (86% of dated files fall in a few minutes), so the age of these files is unknown, not 0; use measure-art (embedded dates) or the original disk"
+      "note": "modification times look reset by a bulk copy (90% of dated files fall in a few minutes), so the age of these files is unknown, not 0; use measure-art (embedded dates) or the original disk"
     }
   },
-  "roots_id": "c0b69c01add362d1",
+  "roots_id": "0fa6cdedcc294494",
   "previous_results": null
 }

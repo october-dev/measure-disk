@@ -464,4 +464,21 @@ cs = d["category_status"]
 assert cs["audio"]["status"] == "inspected" and cs["audio"]["label"] == "self_reported", ("owner-only inspected", cs["audio"])
 print("selftest: 0.5.2 output folder excluded, unreadable folders, undated files, owner-only inspected OK")
 PYQ
+# 0.5.3: --max-files below 1 is refused; a sparse file on macOS is not a cloud placeholder; report.md is UTF-8 on an
+# ascii console; product-style labels pass
+rc=0; "$PY" "$HERE/scripts/measure_disk.py" "$R" --out "$WORK/mf0" --no-apps --max-files 0 >/dev/null 2>&1 || rc=$?
+[ $rc -eq 2 ] || { echo "FAIL - --max-files 0 must be refused"; exit 1; }
+SP="$WORK/sparse"; mkdir -p "$SP"; "$PY" -c 'import sys; f=open(sys.argv[1],"wb"); f.truncate(50*1024*1024); f.close()' "$SP/big.img"
+printf 'café ünïcode\n' > "$SP/notes-é.txt"
+PYTHONIOENCODING=ascii "$PY" "$HERE/scripts/measure_disk.py" "$SP" --out "$WORK/sp-out" --no-apps --label zara-fashion-game > "$WORK/sp.log" 2>&1 || { cat "$WORK/sp.log"; exit 1; }
+"$PY" - "$WORK/sp-out/measure.json" <<'PYQ'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+t = d["totals"]
+if sys.platform == "darwin":
+    assert t["cloud_placeholders_not_read"] == 0, ("a sparse file is not a cloud placeholder", t["cloud_placeholders_not_read"])
+assert t["bytes_scanned"] < 10 * 1024 * 1024, ("a sparse file counts what it holds", t["bytes_scanned"])
+assert d["label"] == "zara-fashion-game"
+print("selftest: 0.5.3 max-files, sparse files, ascii console, product labels OK")
+PYQ
 echo "selftest: passed"

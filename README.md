@@ -38,7 +38,7 @@ python3 $SKILL/scripts/measure_disk.py --out ./measure-out/disk --label founder-
 python3 $SKILL/scripts/measure_disk.py /Volumes/OldBackup --out ./measure-out/backup --no-apps
 ```
 
-Full runs are the default. Simple mode (optional): a fast sampled pass, used only when asked to do a quick look; here that is `--max-files N`, which stops early and labels the totals `estimated`.
+Full runs are the default. Simple mode (optional): a fast sampled pass, used only when asked to do a quick look; here that is `--max-files N` (1 or more), which stops early and labels the totals `estimated`.
 
 Output:
 
@@ -115,7 +115,7 @@ A root inside another root is scanned once, a folder reached twice (bind mounts,
 - File metadata is read: name and extension (in memory, to classify), size and dates. To recognise tools it also reads, in memory, the member list of `.zip` files, the header line of `.csv` files and the first 4 KB of `.sql`, `.dump`, `.backup` and `.xml` files. `--no-peek` turns that off and matches names only. Mail, chat and database contents are never read.
 - Never emitted: file or folder names, paths, repository URLs, email addresses or any content. Tools are reported as a list name, a category and a count.
 - `--app-data-dir DIR` checks a copied user profile's app-data folder instead of this machine's; `--no-tools` skips tool detection.
-- Cloud-only placeholders (iCloud, Dropbox, OneDrive, Google Drive) are counted, not read, so nothing is downloaded.
+- Cloud-only placeholders (iCloud, Dropbox, OneDrive, Google Drive) are counted, not read, so nothing is downloaded. They are recognised by the file system's own marks (Windows RECALL_ON_DATA_ACCESS / RECALL_ON_OPEN / OFFLINE attributes, macOS dataless files); a sparse file on macOS is not a placeholder and counts the bytes it holds. `--max-files` takes 1 or more.
 - `--no-apps` skips the installed-app and local-mail checks, for when you scan someone else's drive.
 
 ## Test

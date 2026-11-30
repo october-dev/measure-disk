@@ -1,6 +1,6 @@
 # Data manifest: darwin-disk
 
-Measured 2026-11-27 with measure-disk 0.5.2. Counts only: no file names, paths or content.
+Measured 2026-11-27 with measure-disk 0.5.3. Counts only: no file names, paths or content.
 
 ## 1. Headline
 

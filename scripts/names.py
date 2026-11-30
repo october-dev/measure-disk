@@ -86,6 +86,8 @@ studio studios project projects app apps client server backend frontend web site
 engine core lib sdk demo test tests prototype proto mvp beta alpha alpha2 build builds release port mobile console pc
 ios android vr ar online offline multiplayer party mania craft crafter farm farmer kitchen cafe restaurant shop store
 pro plus max lite mini go x one two three remastered origins rising returns reborn chronicles odyssey journey trail
+fashion style beauty dress makeover salon spa music dance karaoke cooking chef bakery pets pet zoo garden home house
+fit fitness yoga words word quiz trivia cards card slots casino merge match3 hidden object stories
 the of and in on at vs
 """.split())
 # Tag keys whose value is a thing, never a person; and keys whose value is a person.
@@ -99,6 +101,8 @@ def _label_person(text: str) -> bool:
     """A full person name in a label value: a given name followed by a word that is not a title or product word
     ("jane roe", "Rahul Mehta"). A given name alone, or followed by a title word ("krishna-run"), is a title."""
     words = re.findall(r"[A-Za-z][A-Za-z']*", text or "")
+    if re.fullmatch(r"[a-z0-9]+(?:[_-][a-z0-9]+)+", (text or "").strip()) and any(w.lower() in TITLE_WORDS for w in words):
+        return False  # a slug like "zara-fashion-game" or "maya-quest-mobile" is a product or project name
     for i, w in enumerate(words[:-1]):
         lw, nxt = w.lower(), words[i + 1]
         ln = nxt.lower()

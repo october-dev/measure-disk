@@ -54,7 +54,7 @@ import studio_signals  # noqa: E402
 import tool_signals  # noqa: E402
 
 TOOL = "measure-disk"
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -231,12 +231,16 @@ def year_of(ts: float) -> str | None:
 
 
 def is_placeholder(st: os.stat_result) -> bool:
-    """Cloud-only file: has a size but no blocks on disk (iCloud, Dropbox, OneDrive, Drive)."""
-    blocks = getattr(st, "st_blocks", None)
-    if blocks is not None and st.st_size > 0 and blocks == 0:
+    """Cloud-only file (iCloud, Dropbox, OneDrive, Drive): Windows marks it RECALL_ON_DATA_ACCESS, RECALL_ON_OPEN or
+    OFFLINE; macOS marks it dataless (SF_DATALESS). Elsewhere (cloud mounts on Linux) a size with no blocks on disk is
+    taken as cloud-only. A sparse file on macOS (no blocks, not dataless) is not a placeholder: it holds 0 bytes."""
+    flags = getattr(st, "st_file_attributes", 0) or 0
+    if flags & (0x00400000 | 0x00040000 | 0x00001000):
         return True
-    flags = getattr(st, "st_file_attributes", 0)  # Windows: FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS / OFFLINE
-    return bool(flags & (0x00400000 | 0x00001000))
+    if sys.platform == "darwin" and hasattr(st, "st_flags"):
+        return bool(st.st_flags & 0x40000000)
+    blocks = getattr(st, "st_blocks", None)
+    return blocks is not None and st.st_size > 0 and blocks == 0
 
 
 def first_line(path: str) -> str:
@@ -315,7 +319,7 @@ class Scan:
         if (gitdir / "shallow").exists():  # a --depth clone: only part of the history is on this disk
             g["shallow"] += 1
         try:
-            cfg = (gitdir / "config").read_text(errors="ignore")
+            cfg = (gitdir / "config").read_text(encoding="utf-8", errors="ignore")
             if "[remote " in cfg:
                 g["with_remote"] += 1
             else:
@@ -364,7 +368,7 @@ class Scan:
         size = st.st_size
         self.apparent_bytes += size
         blocks = getattr(st, "st_blocks", None)
-        if blocks is not None and 0 < blocks * 512 < size - 4096:  # sparse (or compressed): count what it holds
+        if blocks is not None and blocks * 512 < size - 4096:  # sparse (or compressed): count what it holds
             self.sparse_files += 1
             size = blocks * 512
         self.bytes += size
@@ -1218,6 +1222,11 @@ def privacy_problems(doc) -> list:
 
 
 def main(argv=None) -> int:
+    for _stream in (sys.stdout, sys.stderr):  # a Windows console in cp1252 must never crash a run on a character
+        try:
+            _stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("roots", nargs="*", help="folders or drives to scan (default: your home folder)")
     ap.add_argument("--out", required=True, help="output folder (must be outside the roots' data you care about)")
@@ -1238,7 +1247,7 @@ def main(argv=None) -> int:
                     help="also walk Library / AppData (slow; app caches are mostly noise)")
     ap.add_argument("--no-apps", action="store_true",
                     help="skip installed-app and local-mail checks (use when scanning someone else's drive)")
-    ap.add_argument("--max-files", type=int, default=None, help="stop after this many files (quick look)")
+    ap.add_argument("--max-files", type=int, default=None, help="stop after this many files (quick look; 1 or more)")
     ap.add_argument("--no-tools", action="store_true", help="skip buyer-tool detection from docs/tools.json")
     ap.add_argument("--no-peek", action="store_true",
                     help="tool detection by names only: do not read zip member lists, CSV header lines or file heads")
@@ -1256,6 +1265,8 @@ def main(argv=None) -> int:
                     help="check this folder for desktop-app data instead of the OS defaults (repeatable;"
                          " works with --no-apps, e.g. a copied user profile)")
     a = ap.parse_args(argv)
+    if a.max_files is not None and a.max_files < 1:
+        ap.error("--max-files must be 1 or more (leave it out to scan everything)")
 
     try:
         flags = parse_flags(a.flag)
@@ -1353,7 +1364,7 @@ def main(argv=None) -> int:
     old = out / "measure.json"
     if old.exists():
         try:
-            prev_id = json.loads(old.read_text()).get("roots_id")
+            prev_id = json.loads(old.read_text(encoding="utf-8")).get("roots_id")
         except ValueError:
             prev_id = None
         if prev_id != rid:
@@ -1366,8 +1377,8 @@ def main(argv=None) -> int:
     prev = sorted(p.name for p in (out / "previous").iterdir() if (p / "measure.json").exists()) if (out / "previous").is_dir() else []
     d["previous_results"] = {"count": len(prev), "note": "earlier results for other drives, kept in previous/ (never "
                              "overwritten); scan all drives in one run to get one combined total"} if prev else None
-    (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
-    (out / "report.md").write_text(report(d))
+    (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+    (out / "report.md").write_text(report(d), encoding="utf-8")
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)
     print(f"wrote {out / 'measure.json'} and {out / 'report.md'}", file=sys.stderr)
     return 0

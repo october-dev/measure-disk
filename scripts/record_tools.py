@@ -24,6 +24,11 @@ import tool_signals  # noqa: E402
 
 
 def main(argv=None) -> int:
+    for _stream in (sys.stdout, sys.stderr):  # a Windows console in cp1252 must never crash a run on a character
+        try:
+            _stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("tools", nargs="*", help="tool names exactly as in docs/TOOLS.md (case-insensitive)")
     ap.add_argument("--out", required=True, help="the measure-disk output folder holding measure.json")
@@ -37,7 +42,7 @@ def main(argv=None) -> int:
 
     out = Path(a.out).expanduser()
     mj = out / "measure.json"
-    d = json.loads(mj.read_text())
+    d = json.loads(mj.read_text(encoding="utf-8"))
     doc = tool_signals.load_tools()
     if doc is None:
         print("docs/tools.json not found", file=sys.stderr)
@@ -57,8 +62,8 @@ def main(argv=None) -> int:
     if answers and not (a.tools or a.none or a.declined):
         d.setdefault("category_status_answers", {}).update(answers)
         measure_disk.studio_assessment(d, doc)
-        mj.write_text(json.dumps(d, indent=2) + "\n")
-        (out / "report.md").write_text(measure_disk.report(d))
+        mj.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+        (out / "report.md").write_text(measure_disk.report(d), encoding="utf-8")
         print(f"recorded {len(answers)} category answer(s)", file=sys.stderr)
         return 0
     unknown = [n for n in a.tools if n.strip().lower() not in by_low]
@@ -83,8 +88,8 @@ def main(argv=None) -> int:
                                  "unlisted_count": max(a.unlisted, 0) if status == "answered" else 0}
     d.setdefault("category_status_answers", {}).update(answers)
     measure_disk.studio_assessment(d, doc)
-    mj.write_text(json.dumps(d, indent=2) + "\n")
-    (out / "report.md").write_text(measure_disk.report(d))
+    mj.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+    (out / "report.md").write_text(measure_disk.report(d), encoding="utf-8")
     print(f"recorded {status}: {len(d['tools_owner_reported']['tools'])} listed tool(s)", file=sys.stderr)
     return 0
 

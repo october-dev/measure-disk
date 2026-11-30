@@ -30,7 +30,7 @@ def main(argv=None) -> int:
     doc = json.loads(raw)
     (HERE / "docs" / "tools.json").write_bytes(raw)
     digest = hashlib.sha256(raw).hexdigest()
-    (HERE / "docs" / "tools.json.sha256").write_text(digest + "  tools.json\n")
+    (HERE / "docs" / "tools.json.sha256").write_text(digest + "  tools.json\n", encoding="utf-8")
     sig = Path(argv[0]).expanduser() / "scripts" / "studio_signals.py"
     if sig.exists():
         (HERE / "scripts" / "studio_signals.py").write_bytes(sig.read_bytes())
