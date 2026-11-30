@@ -382,4 +382,26 @@ PYREGEN
     --category telemetry=self_reported --category player_support_community=confirmed_not_used 2>/dev/null
   echo "selftest: examples regenerated"
 fi
+# 0.5.0: shallow clones, bulk-copied modification times, privacy of label and tags
+X="$WORK/fix05"; mkdir -p "$X/src" "$X/disk/old"
+( cd "$X/src" && git init -q -b main && for i in 1 2 3; do echo "$i" > f$i.txt; git add -A; git -c user.name=a -c user.email=a@b commit -qm "c$i"; done )
+git clone -q --depth 1 "file://$X/src" "$X/disk/shallow"
+for i in $(seq 1 20); do echo "doc $i" > "$X/disk/old/note$i.txt"; done
+"$PY" - "$X/disk/old" <<'PYT'
+import os, sys, time
+t = time.mktime((2018, 5, 1, 10, 0, 0, 0, 0, -1))
+for f in os.listdir(sys.argv[1])[:5]:
+    os.utime(os.path.join(sys.argv[1], f), (t, t))
+PYT
+"$PY" "$HERE/scripts/measure_disk.py" "$X/disk" --out "$X/o" --no-apps 2>/dev/null
+if "$PY" "$HERE/scripts/measure_disk.py" "$X/disk" --out "$X/o-bad" --no-apps --label "jo@example.org" 2>/dev/null; then echo "email label accepted"; exit 1; fi
+if "$PY" "$HERE/scripts/measure_disk.py" "$X/disk" --out "$X/o-bad" --no-apps --tag 'D:\Users\jo\disk' 2>/dev/null; then echo "Windows path tag accepted"; exit 1; fi
+"$PY" - "$X/o/measure.json" <<'PYC'
+import json, sys
+d = json.load(open(sys.argv[1]))
+vh = d["version_history"]["git"]
+assert d["git"]["shallow"] == 1 and vh["label"] != "verified" and vh["status"] == "retained_not_exported", vh
+assert d["dates"]["bulk_copy_suspected"] is True and "bulk copy" in d["cutoffs"]["pre_2025"].get("note", ""), (d["dates"], d["cutoffs"])
+print("selftest: 0.5.0 shallow clones, bulk copies and privacy OK")
+PYC
 echo "selftest: passed"

@@ -91,6 +91,12 @@ Dependencies, caches, build output, hidden folders and app bundles are skipped. 
 
 [`docs/tools.json`](docs/tools.json) is a vendored copy of the master list in [measure-data](https://github.com/october-dev/measure-data/blob/main/docs/TOOLS.md) (249 tools, 13 categories, 51 with `local_signals`, plus `connector_prompts` and `studio_category_map`). Change the list there, then refresh the copy with `python3 scripts/vendor_tools.py <path-to-measure-data>`, which also updates the checked-in hash in `docs/tools.json.sha256` and copies measure-data's studio file detectors (`scripts/studio_signals.py`). The selftest fails when the copy and the hash disagree. See [`docs/TOOLS.md`](docs/TOOLS.md).
 
+## Dates and history (0.5.0)
+
+- A git repository that is a shallow clone (`git clone --depth`) is counted in `git.shallow`, and its version history is labelled estimated, not "full history, verified".
+- When half or more of the dated files fall in minute bursts (a bulk copy that reset modification times), `dates.bulk_copy_suspected` is true and the cutoffs carry a note.
+- The output check refuses an email address, an absolute path (Unix or Windows) or a secret anywhere, `--label` and `--tag` included.
+
 ## Privacy
 
 - No network calls, except the opt-in `--vcs-cli`, whose `p4`, `svn` and `cm` clients query their own servers read-only. Read-only. Browser history and mail headers are read only with `--discover-tools` and an explicit yes.

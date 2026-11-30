@@ -52,7 +52,7 @@ import studio_signals  # noqa: E402
 import tool_signals  # noqa: E402
 
 TOOL = "measure-disk"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SCHEMA = "october.measure/v1"
 
 # --------------------------------------------------------------------------------------
@@ -286,7 +286,9 @@ class Scan:
         self.first_ts = None
         self.last_ts = None
         self.git = {"repos": 0, "bytes": 0, "with_remote": 0, "without_remote": 0, "reflog_entries": 0,
-                    "last_activity_by_year": Counter(), "first_activity_by_year": Counter(), "bare_or_mirror": 0}
+                    "last_activity_by_year": Counter(), "first_activity_by_year": Counter(), "bare_or_mirror": 0,
+                    "shallow": 0}
+        self.minutes = Counter()
         self.projects = Counter()
         self.exports = Counter()
         self.notion_like_dirs = 0
@@ -299,6 +301,8 @@ class Scan:
         g["repos"] += 1
         if bare:
             g["bare_or_mirror"] += 1
+        if (gitdir / "shallow").exists():  # a --depth clone: only part of the history is on this disk
+            g["shallow"] += 1
         try:
             cfg = (gitdir / "config").read_text(errors="ignore")
             if "[remote " in cfg:
@@ -346,6 +350,7 @@ class Scan:
         y = year_of(ts)
         if y:
             self.years[y] += 1
+            self.minutes[int(ts // 60)] += 1
             self.first_ts = ts if self.first_ts is None else min(self.first_ts, ts)
             self.last_ts = ts if self.last_ts is None else max(self.last_ts, ts)
         e = ext_of(name)
@@ -641,15 +646,20 @@ def restrictions_block(studio: dict, ownership: str | None, flags: dict) -> dict
             "flags": f}
 
 
-def version_history_block(studio: dict, git_repos: int, apps: dict) -> dict:
+def version_history_block(studio: dict, git_repos: int, apps: dict, shallow: int = 0) -> dict:
     v = studio.get("vcs", {})
     def vcs(n, where):
         return ({"status": "retained_not_exported", "label": "estimated", "method": f"{where} found; the history lives on the server"}
                 if n else {"status": "not_applicable", "label": "not_applicable", "method": "none found on this disk"})
     sync = [a for a in SYNC_APPS if a in (apps or {})]
     return {
-        "git": ({"status": "exported", "label": "verified", "method": "local repositories hold their full history"}
-                if git_repos else {"status": "not_applicable", "label": "not_applicable", "method": "none found on this disk"}),
+        "git": ({"status": "not_applicable", "label": "not_applicable", "method": "none found on this disk"} if not git_repos else
+                {"status": "exported", "label": "verified", "method": "local repositories hold their full history"} if not shallow else
+                {"status": "retained_not_exported", "label": "estimated",
+                 "method": "every repository here is a shallow clone: only recent history is on this disk; the rest is on the remote"}
+                if shallow >= git_repos else
+                {"status": "exported", "label": "estimated",
+                 "method": f"{shallow} of {git_repos} repositories are shallow clones holding part of their history; the rest hold it all"}),
         "perforce": vcs(v.get("perforce_workspaces", 0), "Perforce workspace settings"),
         "svn": vcs(v.get("svn_working_copies", 0), "SVN working copies"),
         "plastic": vcs(v.get("plastic_workspaces", 0), "Plastic workspaces"),
@@ -788,6 +798,16 @@ def labels_block(d: dict) -> dict:
     return out
 
 
+def dates_block(scan) -> dict:
+    """Copying a tree without keeping times stamps most files within a few minutes; then modification-time shares
+    describe the copy, not the work."""
+    dated = sum(scan.minutes.values())
+    big = max(10, int(0.01 * dated))
+    burst = sum(c for c in scan.minutes.values() if c >= big)
+    share = round(burst / dated, 3) if dated else None
+    return {"bulk_copy_suspected": bool(dated >= 10 and burst / dated >= 0.5), "files_in_minute_bursts_share": share}
+
+
 def cutoffs_block(d: dict) -> dict:
     cats = d.get("categories") or {}
     n = sum(c["files"] for c in cats.values())
@@ -795,8 +815,13 @@ def cutoffs_block(d: dict) -> dict:
         if not date:
             return {"date": None, "count": None, "share": None, "label": "unknown"}
         k = sum(c.get(key) or 0 for c in cats.values())
-        return {"date": date, "count": k, "share": round(k / n, 3) if n else None, "label": "estimated" if n else "unknown",
-                "method": "categorised files last modified before the date"}
+        out = {"date": date, "count": k, "share": round(k / n, 3) if n else None, "label": "estimated" if n else "unknown",
+               "method": "categorised files last modified before the date"}
+        if (d.get("dates") or {}).get("bulk_copy_suspected"):
+            out["note"] = (f"modification times look reset by a bulk copy ({d['dates']['files_in_minute_bursts_share']:.0%} of "
+                           "dated files fall in a few minutes): this share may describe the copy, not the work; use "
+                           "measure-art (embedded dates) or the original disk")
+        return out
     return {"pre_2025": one(d.get("cutoff"), "pre_cutoff_files"), "pre_chatgpt": one(d.get("cutoff_early"), "pre_chatgpt_files")}
 
 
@@ -923,7 +948,8 @@ def build(scan: Scan, roots: list[Path], label: str, tags: list[str], cutoff: dt
         "studio": studio,
         "vcs_cli": vcs_cli or {"status": "not_requested"},
         "restrictions": restrictions_block(studio, ownership, flags or {}),
-        "version_history": version_history_block(studio, g["repos"], apps),
+        "version_history": version_history_block(studio, g["repos"], apps, g.get("shallow", 0)),
+        "dates": dates_block(scan),
         "category_status_answers": answers or {},
         "next_steps": steps,
         "privacy": {"names": "not emitted", "paths": "not emitted", "content": "never opened",
@@ -1105,6 +1131,28 @@ def report(d: dict) -> str:
     return "\n".join(L)
 
 
+EMAIL_RX = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+ABS_PATH_RX = re.compile(r"(^|[\s\"'=(])(~|/(Users|home|Volumes|private|tmp|var|mnt|media|root|opt|srv|data))(/|$)|"
+                         r"(^|[^A-Za-z])[A-Za-z]:[\\/]|\\\\[\w.-]+\\")
+SECRET_RX = re.compile(r"AKIA[0-9A-Z]{16}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsk-[A-Za-z0-9_-]{16,}|"
+                       r"\bxox[abprs]-[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|\bAIza[0-9A-Za-z_-]{30,}|\bglpat-[\w-]{20,}")
+
+
+def privacy_problems(doc) -> list:
+    """Field paths whose text holds an email address, an absolute path (Unix or Windows) or a secret; label and tags
+    included."""
+    bad, stack = [], [("", doc)]
+    while stack:
+        p, o = stack.pop()
+        if isinstance(o, dict):
+            stack.extend((f"{p}.{k}", v) for k, v in o.items())
+        elif isinstance(o, list):
+            stack.extend((f"{p}[{i}]", v) for i, v in enumerate(o))
+        elif isinstance(o, str) and (EMAIL_RX.search(o) or ABS_PATH_RX.search(o) or SECRET_RX.search(o)):
+            bad.append(p)
+    return bad
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("roots", nargs="*", help="folders or drives to scan (default: your home folder)")
@@ -1224,6 +1272,10 @@ def main(argv=None) -> int:
     vc = vcs_counts(scan, a.vcs_cli)
     d = build(scan, roots, label, a.tag, cutoff, apps, mail, a.include_system_data, app_data_checked, discovery,
               cutoff_early, a.ownership, flags, vc, answers)
+    bad = privacy_problems(d)
+    if bad:
+        print("privacy check FAILED, nothing written: " + ", ".join(bad[:10]), file=sys.stderr)
+        return 2
     (out / "measure.json").write_text(json.dumps(d, indent=2) + "\n")
     (out / "report.md").write_text(report(d))
     print(f"done: {d['totals']['files_scanned']:,} files, verdict: {d['verdict']}", file=sys.stderr)
